@@ -17,7 +17,7 @@ PUBLIC = SITE / 'public'
 SECRET = Path('/etc/sockspecs-cn/credentials.json')
 DB = 'sockspecs_cn'
 ACCOUNT = 'sockspecs-cn'
-WP_VERSION, WC_VERSION = '7.1.3', '11.2.1'
+WP_VERSION, WC_VERSION = '7.1.4', '11.2.1'
 
 def run(args, **kwargs):
     return subprocess.run(args, check=True, **kwargs)
@@ -62,6 +62,91 @@ def activate_release(release):
     link.symlink_to(release)
     link.replace(SITE / 'current')
 
+MD2WX_LOCATION = """    # md2wx: browser-only static writing tool
+    location = /md2wx { absolute_redirect off; return 302 /md2wx/; }
+    location ^~ /md2wx/ {
+        index index.html;
+        try_files $uri $uri/ =404;
+        add_header X-Content-Type-Options nosniff always;
+        add_header X-Frame-Options DENY always;
+        add_header Referrer-Policy no-referrer always;
+        add_header Cache-Control "no-cache" always;
+        add_header Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src https:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" always;
+    }
+    # /md2wx
+
+"""
+
+ALIPAY_LOCATION = '    location = /wc-api/sscn_alipay/ { rewrite ^ /index.php?wc-api=sscn_alipay? last; }\n'
+
+def publish_payment_route():
+    """Add one exact domestic callback route, preserving other services and locations."""
+    config = Path('/etc/nginx/conf.d/sockspecs-cn.conf')
+    original = config.read_text()
+    if ALIPAY_LOCATION in original:
+        return
+    anchor = '    location / {'
+    if '/wc-api/sscn_alipay/' in original or original.count(anchor) != 1:
+        raise RuntimeError('Unexpected Alipay callback route; manual review required')
+    try:
+        config.write_text(original.replace(anchor, ALIPAY_LOCATION + anchor, 1))
+        run(['nginx', '-t'])
+        run(['systemctl', 'reload', 'nginx'])
+    except Exception:
+        config.write_text(original)
+        run(['nginx', '-t'])
+        run(['systemctl', 'reload', 'nginx'])
+        raise
+
+def publish_wechat_verification():
+    """Publish the operator-provided public WeChat domain verification file."""
+    name = 'MP_verify_iaU2cjEkN7Ybc5vQ.txt'
+    target = SITE / 'current/static/root' / name
+    if not target.is_file() or target.read_bytes() != b'iaU2cjEkN7Ybc5vQ':
+        raise RuntimeError('Missing or changed WeChat verification file')
+    link = PUBLIC / name
+    if link.is_symlink() and link.readlink() == target:
+        return
+    if link.exists() or link.is_symlink():
+        raise RuntimeError('Refusing to overwrite existing domain verification file')
+    link.symlink_to(target)
+
+def publish_static_tool():
+    """Only add the dedicated static route; preserve all existing store locations."""
+    target = SITE / 'current/static/md2wx'
+    if not (target / 'index.html').is_file():
+        raise RuntimeError('Static writing tool is missing')
+    link = PUBLIC / 'md2wx'
+    existed = link.is_symlink()
+    if (existed and link.readlink() != target) or (not existed and link.exists()):
+        raise RuntimeError('Refusing to overwrite existing md2wx content')
+    config = Path('/etc/nginx/conf.d/sockspecs-cn.conf')
+    original = config.read_text()
+    if '    # md2wx: browser-only static writing tool' in original:
+        if MD2WX_LOCATION not in original:
+            raise RuntimeError('Unexpected existing md2wx route; manual review required')
+        updated = original
+    else:
+        anchor = '    location / {'
+        if original.count(anchor) != 1 or '/md2wx' in original:
+            raise RuntimeError('Cannot safely insert static route')
+        updated = original.replace(anchor, MD2WX_LOCATION + anchor, 1)
+    try:
+        if not existed:
+            link.symlink_to(target)
+        if updated != original:
+            config.write_text(updated)
+            run(['nginx', '-t'])
+            run(['systemctl', 'reload', 'nginx'])
+    except Exception:
+        if not existed:
+            link.unlink(missing_ok=True)
+        if updated != original:
+            config.write_text(original)
+            run(['nginx', '-t'])
+            run(['systemctl', 'reload', 'nginx'])
+        raise
+
 def main():
     os.umask(0o022)
     if os.geteuid() != 0 or '172.16.3.53' not in subprocess.check_output(['hostname', '-I'], text=True).split():
@@ -96,7 +181,7 @@ def main():
     with tarfile.open(archive_name) as t:
         for m in t.getmembers():
             p = Path(m.name)
-            if p.is_absolute() or '..' in p.parts or p.parts[0] not in ('sscn-commerce', 'commerce-libraries', 'parameter-commerce', 'theme', 'tools') or not (m.isfile() or m.isdir()):
+            if p.is_absolute() or '..' in p.parts or p.parts[0] not in ('sscn-commerce', 'commerce-libraries', 'parameter-commerce', 'theme', 'static', 'tools') or not (m.isfile() or m.isdir()):
                 raise RuntimeError('Unsafe deployment archive member')
         t.extractall(release, filter='data')
     run(['chown', '-R', 'root:root', str(release)])
@@ -121,6 +206,9 @@ def main():
             if wp('option', 'get', 'woocommerce_coming_soon', capture_output=True, text=True).stdout.strip() != previous_visibility:
                 raise RuntimeError('Code sync changed store visibility')
             run(['systemctl', 'reload', 'php8.3-fpm'])
+            publish_static_tool()
+            publish_payment_route()
+            publish_wechat_verification()
         except Exception:
             if not was_commerce_active:
                 wp('plugin', 'deactivate', 'sscn-commerce')
@@ -191,6 +279,9 @@ def finish_install(release):
         raise
     Path('/etc/cron.d/sockspecs-cn').write_text('*/5 * * * * sockspecs-cn /usr/bin/flock -n /srv/sockspecs-cn/cache/cron.lock /usr/local/bin/wp --path=/srv/sockspecs-cn/public cron event run --due-now --quiet >>/srv/sockspecs-cn/log/cron.log 2>&1\n')
     Path('/etc/logrotate.d/sockspecs-cn').write_text('/srv/sockspecs-cn/log/*.log {\n weekly\n rotate 4\n compress\n missingok\n notifempty\n copytruncate\n su sockspecs-cn sockspecs-cn\n}\n')
+    publish_static_tool()
+    publish_payment_route()
+    publish_wechat_verification()
     (SITE / 'DEPLOYED').write_text('Domestic staging installation. Source release: ' + release.name + '\n')
     print('Domestic installation complete; credential file:', SECRET)
 

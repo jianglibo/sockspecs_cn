@@ -23,6 +23,7 @@ abstract class Gateway extends \WC_Payment_Gateway {
             locked((int) $order_id, function () use ($order_id): void {
                 $order = wc_get_order($order_id);
                 if (!$order || !$order->needs_payment() || $order->get_currency() !== 'CNY' || $order->get_payment_method() !== $this->id) { throw new \RuntimeException('Order not payable'); }
+                if(\SockSpecsCN\FoodTool\wallet_topup($order)) \SockSpecsCN\FoodTool\wallet_topup_validate($order);
                 $amount = minor_units($order->get_total()); if ($amount <= 0) { throw new \RuntimeException('Invalid amount'); }
                 $a = $order->get_meta(ATTEMPT_META);
                 $mode = $this->id === 'sscn_wechat' ? payment_mode() : (wp_is_mobile() ? 'wap' : 'page');
@@ -34,7 +35,8 @@ abstract class Gateway extends \WC_Payment_Gateway {
                 }
                 if (!wp_next_scheduled('sscn_payment_reconcile', [(int) $order_id])) { wp_schedule_single_event(time() + 300, 'sscn_payment_reconcile', [(int) $order_id]); }
             });
-            WC()->cart?->empty_cart();
+            \SockSpecsCN\PaymentSync\remember(wc_get_order($order_id));
+            if(!\SockSpecsCN\FoodTool\wallet_topup(wc_get_order($order_id))) WC()->cart?->empty_cart();
             return ['result' => 'success', 'redirect' => wc_get_order($order_id)->get_checkout_payment_url(true)];
         } catch (\Throwable $e) {
             log_failure('start-payment', (int) $order_id);
@@ -56,10 +58,12 @@ abstract class Gateway extends \WC_Payment_Gateway {
             echo '<p>请先授权微信身份，再继续支付。</p><a class="button" href="' . esc_url(login_url($order->get_checkout_payment_url(true))) . '">微信授权并继续付款</a>'; return;
         }
         try {
-            echo '<h2>' . esc_html($this->title) . '</h2><p>' . wp_kses_post($order->get_formatted_order_total()) . '</p>';
             $return = add_query_arg(['order_id' => $order_id, 'key' => $order->get_order_key()], api_url('sscn_return'));
             if ($this->id === 'sscn_alipay') {
-                echo Providers::production()->alipay_form($a['trade'], $a['amount'], api_url($this->id), $return, $a['mode'] === 'wap'); // Trusted SDK signed form.
+                $form = alipay_handoff_form(Providers::production()->alipay_form($a['trade'], $a['amount'], api_url($this->id), $return, $a['mode'] === 'wap'));
+                handoff_intro('支付宝');
+                echo $form; // Trusted SDK signed fields; only submit UI changed.
+                echo '</div>';
             } else {
                 $a = locked((int) $order_id, function () use ($order_id): array {
                     $current = wc_get_order($order_id); $a = $current->get_meta(ATTEMPT_META);
@@ -77,17 +81,18 @@ abstract class Gateway extends \WC_Payment_Gateway {
                 if ($a['mode'] === 'native') {
                     $renderer = new \BaconQrCode\Renderer\ImageRenderer(new \BaconQrCode\Renderer\RendererStyle\RendererStyle(280), new \BaconQrCode\Renderer\Image\SvgImageBackEnd());
                     $svg = (new \BaconQrCode\Writer($renderer))->writeString($a['provider']['code_url']);
-                    echo '<p>请使用微信扫描二维码支付。支付成功后，本页将自动更新。</p><img width="280" height="280" alt="微信支付二维码" src="data:image/svg+xml;base64,' . esc_attr(base64_encode($svg)) . '">';
+                    echo '<h2>等待微信付款</h2><p>请使用微信扫描二维码支付。支付成功后，本页将自动更新。</p><img width="280" height="280" alt="微信支付二维码" src="data:image/svg+xml;base64,' . esc_attr(base64_encode($svg)) . '">';
                 } elseif ($a['mode'] === 'h5') {
                     // H5 links expire quickly; an existing prepay is not silently recreated.
-                    echo '<a class="button" href="' . esc_url(add_query_arg('redirect_url', $return, $a['provider']['h5_url'])) . '">打开微信支付</a>';
+                    handoff_intro('微信支付');
+                    echo '<a class="button" data-payment-continue href="' . esc_url(add_query_arg('redirect_url', $return, $a['provider']['h5_url'])) . '">继续前往微信支付</a></div>';
                 } else {
-                    echo '<button type="button" id="sscn-jsapi-pay" class="button">微信支付</button><p id="sscn-payment-message" aria-live="polite"></p>';
-                    wp_enqueue_script('sscn-jsapi', plugins_url('../assets/jsapi.js', __FILE__), [], '1.0.0', true);
+                    echo '<button type="button" id="sscn-jsapi-pay" class="button">继续支付</button><p id="sscn-payment-message" aria-live="polite"></p>';
+                    wp_enqueue_script('sscn-jsapi', plugins_url('../assets/jsapi.js', __FILE__), [], '1.0.1', true);
                     wp_localize_script('sscn-jsapi', 'sscnJsapi', Providers::production()->jsapi_parameters($a['provider']['prepay_id']));
                 }
             }
-            wp_enqueue_script('sscn-payment-status', plugins_url('../assets/status.js', __FILE__), [], '1.0.0', true);
+            wp_enqueue_script('sscn-payment-status', plugins_url('../assets/status.js', __FILE__), [], '1.0.3', true);
             wp_localize_script('sscn-payment-status', 'sscnPayment', ['url' => admin_url('admin-ajax.php'), 'order_id' => $order_id, 'key' => $order->get_order_key(), 'expires' => $a['created'] + 3600]);
         } catch (\Throwable $e) { log_failure('render-payment', (int) $order_id); echo '<p>暂时无法显示支付页面，请刷新重试或联系客服。</p>'; }
     }

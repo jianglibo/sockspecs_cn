@@ -1,0 +1,243 @@
+{
+  "172217": {
+    "quantity": 250,
+    "unit": "ml",
+    "gramsPerUnit": 1.03,
+    "shortcuts": [
+      200,
+      250,
+      500
+    ],
+    "note": "牛奶按约1.03 g/ml换算；有包装数据时可按标签记录。"
+  },
+  "173432": {
+    "quantity": 250,
+    "unit": "ml",
+    "gramsPerUnit": 1.03,
+    "shortcuts": [
+      200,
+      250,
+      500
+    ],
+    "note": "牛奶按约1.03 g/ml换算；有包装数据时可按标签记录。"
+  },
+  "170872": {
+    "quantity": 250,
+    "unit": "ml",
+    "gramsPerUnit": 1.03,
+    "shortcuts": [
+      200,
+      250,
+      500
+    ],
+    "note": "牛奶按约1.03 g/ml换算；有包装数据时可按标签记录。"
+  },
+  "171284": {
+    "quantity": 150,
+    "unit": "g",
+    "gramsPerUnit": 1,
+    "shortcuts": [
+      100,
+      150,
+      200
+    ],
+    "note": "按实际吃下的份量调整。"
+  },
+  "171287": {
+    "quantity": 1,
+    "unit": "个",
+    "gramsPerUnit": 50,
+    "shortcuts": [
+      1,
+      2,
+      3
+    ],
+    "note": "每个按约50 g可食部分估算，不含蛋壳。"
+  },
+  "173944": {
+    "quantity": 1,
+    "unit": "根",
+    "gramsPerUnit": 118,
+    "shortcuts": [
+      0.5,
+      1,
+      2
+    ],
+    "note": "每根按约118 g可食部分估算；大小不同，可切换到克填写。"
+  },
+  "171688": {
+    "quantity": 1,
+    "unit": "个",
+    "gramsPerUnit": 182,
+    "shortcuts": [
+      0.5,
+      1,
+      2
+    ],
+    "note": "每个按约182 g可食部分估算；大小不同，可切换到克填写。"
+  },
+  "169097": {
+    "quantity": 1,
+    "unit": "个",
+    "gramsPerUnit": 131,
+    "shortcuts": [
+      0.5,
+      1,
+      2
+    ],
+    "note": "每个按约131 g可食部分估算；大小不同，可切换到克填写。"
+  },
+  "169105": {
+    "quantity": 1,
+    "unit": "个",
+    "gramsPerUnit": 88,
+    "shortcuts": [
+      0.5,
+      1,
+      2
+    ],
+    "note": "每个按约88 g可食部分估算；大小不同，可切换到克填写。"
+  },
+  "168153": {
+    "quantity": 1,
+    "unit": "个",
+    "gramsPerUnit": 69,
+    "shortcuts": [
+      0.5,
+      1,
+      2
+    ],
+    "note": "每个按约69 g可食部分估算；大小不同，可切换到克填写。"
+  },
+  "173904": {
+    "quantity": 40,
+    "unit": "g",
+    "gramsPerUnit": 1,
+    "shortcuts": [
+      30,
+      40,
+      50
+    ],
+    "note": "燕麦片按干重填写。"
+  },
+  "172430": {
+    "quantity": 20,
+    "unit": "颗",
+    "gramsPerUnit": 1,
+    "shortcuts": [
+      5,
+      10,
+      20,
+      30
+    ],
+    "note": "按一颗花生米约1 g估算，不含壳；不是一整个花生荚。",
+    "source": "USDA SR Legacy food_portion.csv; 173806 dry-roasted peanut 1 g, approximate proxy for 172430"
+  },
+  "170187": {
+    "quantity": 4,
+    "unit": "半瓣",
+    "gramsPerUnit": 2,
+    "shortcuts": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "note": "半瓣核桃仁约2 g，不含壳；小核桃大小不同，请按实际克数填写。",
+    "source": "USDA SR Legacy food_portion.csv; 170187, 50 halves = 100 g"
+  },
+  "171413": {
+    "quantity": 10,
+    "unit": "g",
+    "gramsPerUnit": 1,
+    "shortcuts": [
+      5,
+      10,
+      15
+    ],
+    "note": "填写实际吃下的油量，合做一锅时按自己吃的比例分摊。"
+  },
+  "172336": {
+    "quantity": 10,
+    "unit": "g",
+    "gramsPerUnit": 1,
+    "shortcuts": [
+      5,
+      10,
+      15
+    ],
+    "note": "填写实际吃下的油量，合做一锅时按自己吃的比例分摊。"
+  },
+  "169655": {
+    "quantity": 5,
+    "unit": "g",
+    "gramsPerUnit": 1,
+    "shortcuts": [
+      3,
+      5,
+      10
+    ],
+    "note": "填写实际吃下的份量。"
+  },
+  "169230": {
+    "quantity": 5,
+    "unit": "g",
+    "gramsPerUnit": 1,
+    "shortcuts": [
+      3,
+      5,
+      10
+    ],
+    "note": "填写实际吃下的份量。"
+  },
+  "169231": {
+    "quantity": 5,
+    "unit": "g",
+    "gramsPerUnit": 1,
+    "shortcuts": [
+      3,
+      5,
+      10
+    ],
+    "note": "填写实际吃下的份量。"
+  },
+  "170572": {
+    "quantity": 10,
+    "unit": "颗",
+    "gramsPerUnit": 1.6,
+    "shortcuts": [
+      5,
+      10,
+      20,
+      30
+    ],
+    "note": "按一颗完整腰果仁约1.6 g估算，不含壳。",
+    "source": "USDA SR Legacy food_portion.csv; 18 kernels = 28.35 g, rounded"
+  },
+  "170567": {
+    "quantity": 10,
+    "unit": "颗",
+    "gramsPerUnit": 1.2,
+    "shortcuts": [
+      5,
+      10,
+      20,
+      30
+    ],
+    "note": "按一颗杏仁（巴旦木）约1.2 g估算，不含壳。",
+    "source": "USDA SR Legacy food_portion.csv; 1 almond = 1.2 g"
+  },
+  "170563": {
+    "quantity": 20,
+    "unit": "颗",
+    "gramsPerUnit": 0.1,
+    "shortcuts": [
+      5,
+      10,
+      20,
+      50
+    ],
+    "note": "按一颗葵花籽的仁约0.1 g估算，不含壳；大小不同会有差异。",
+    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11048903/ ; table 1: edible sunflower 100 kernels 8.47–13.49 g; approximate 0.1 g/kernel"
+  }
+}

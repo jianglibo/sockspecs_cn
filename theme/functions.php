@@ -14,7 +14,7 @@ add_action( 'after_setup_theme', static function () {
 	register_nav_menu( 'primary', '主导航' );
 } );
 add_action( 'wp_enqueue_scripts', static function () {
-	wp_enqueue_style( 'sockspecs-cn', get_stylesheet_uri(), array(), '0.1.9' );
+	wp_enqueue_style( 'sockspecs-cn', get_stylesheet_uri(), array(), '0.1.15' );
 } );
 
 add_action( 'woocommerce_before_main_content', static function () { echo '<main id="main" class="wrap">'; }, 10 );
@@ -36,3 +36,5 @@ add_filter( 'document_title_parts', static function ( $parts ) {
 add_filter( 'document_title_separator', static function () { return '｜'; }, 99 );
 
 require_once __DIR__ . '/wear-feedback.php';
+
+require_once __DIR__ . '/account-cart.php';

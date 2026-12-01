@@ -8,6 +8,7 @@ function sscn_returns_policy_url(): string {
 }
 
 function sscn_returns_notice_html(): string {
+    if (function_exists('SockSpecsCN\\Commerce\\payment_receipt_order') && \SockSpecsCN\Commerce\payment_receipt_order()) { return ''; }
     $url = sscn_returns_policy_url();
     if (!$url || is_admin() || (function_exists('is_order_received_page') && is_order_received_page())) { return ''; }
     return '<aside class="sscn-returns-notice" aria-label="退换货说明">'

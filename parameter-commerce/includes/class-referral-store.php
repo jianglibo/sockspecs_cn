@@ -175,10 +175,17 @@ final class Referral_Store {
 		}
 		$statuses = array_diff( array_keys( wc_get_order_statuses() ), array( 'wc-pending', 'wc-failed', 'wc-cancelled', 'wc-checkout-draft' ) );
 		$base     = array(
-			'status'  => $statuses,
-			'exclude' => array( $exclude ),
-			'limit'   => 1,
-			'return'  => 'ids',
+			'status'     => $statuses,
+			'exclude'    => array( $exclude ),
+			'limit'      => 1,
+			'return'     => 'ids',
+			// Recharge orders do not consume the first merchandise-order reward.
+			'meta_query' => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+				array(
+					'key'     => '_sscn_ai_topup',
+					'compare' => 'NOT EXISTS',
+				),
+			),
 		);
 		if ( wc_get_orders( array_merge( $base, array( 'billing_email' => $email ) ) ) ) {
 			return false;

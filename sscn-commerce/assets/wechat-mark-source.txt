@@ -1,0 +1,7 @@
+Official white WeChat logo, unmodified SVG decoded from the official homepage stylesheet.
+Homepage: https://weixin.qq.com/
+Stylesheet: https://res.wxqcloud.qq.com.cn/t/wx_fed/base/weixin-portal-new/res/_nuxt/entry.BF40jlEd.css
+Selector: .logo[data-v-4a2a1c93]
+Retrieved: 2026-10-28
+Brand resources: https://wechat.design/tool/brand/
+The WeChat trademark belongs to Tencent. Used only to identify the WeChat login provider.

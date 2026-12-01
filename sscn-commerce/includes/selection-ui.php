@@ -75,13 +75,14 @@ function selection_product_form(): void {
     global $product;
     try { $opts=SelectionCart::options($product->get_id()); $state=SelectionDraft::operate(['op'=>'load']); }
     catch (\RuntimeException $e) { echo '<p>'.esc_html($e->getMessage()).'</p>'; return; }
+    if (!$opts['items']) { echo '<p class="stock out-of-stock">此商品暂时缺货。</p>'; return; }
     echo '<section class="sscn-selection-entry"><h2>选择规格与数量</h2><form class="sscn-product-selection" method="post" action="'.esc_url(selection_url()).'">';
     selection_hidden($state,'add');
     foreach ($opts['items'] as $id=>$v) {
         $stock=max(0,(int)$v->get_stock_quantity()-wc_get_held_stock_quantity($v));
-        echo '<label class="sscn-product-selection-row"><span>'.esc_html(wc_get_formatted_variation($v,true,true)).' <small>'.wp_kses_post(wc_price(wc_get_price_to_display($v))).' / 双</small></span><input type="number" name="items['.(int)$id.']" min="0" max="'.$stock.'" step="1" value="0" required '.disabled($stock<1,true,false).'></label>';
+        echo '<label class="sscn-product-selection-row"><span>'.esc_html(wc_get_formatted_variation($v,true,true)).' <small>'.wp_kses_post(wc_price(wc_get_price_to_display($v))).' / 双</small>'.\SockSpecsCN\Margin\html($v, false).'</span><input type="number" name="items['.(int)$id.']" min="0" max="'.$stock.'" step="1" value="0" required '.disabled($stock<1,true,false).'></label>';
     }
-    echo '<p>可与其他款一起选，合计至少4双。</p><button type="submit" class="button" data-selection-add>加入选袜清单</button> <a href="'.esc_url(selection_url()).'">查看已选袜子 →</a><p data-selection-message role="status" aria-live="polite"></p></form></section>';
+    echo '<p>可与其他款一起选，合计至少'.SelectionCart::minimum().'双。</p><button type="submit" class="button" data-selection-add>加入选袜清单</button> <a href="'.esc_url(selection_url()).'">查看已选袜子 →</a><p data-selection-message role="status" aria-live="polite"></p></form></section>';
 }
 add_filter('woocommerce_get_price_html',static function($html,$p) {
     if (!selection_url() || !\ParameterCommerce\Pack_Builder::enabled($p->is_type('variation')?$p->get_parent_id():$p->get_id())) { return $html; }
@@ -99,7 +100,7 @@ add_filter('woocommerce_get_item_data',static function(array $data,array $line):
     return $data;
 },20,2);
 add_action('woocommerce_product_options_inventory_product_data',static function(): void {
-    echo '<div class="options_group show_if_variable"><p>每双单价和库存数量在各个变体中填写。商品默认支持跨款式、颜色、尺码和筒高自由选袜，全单至少4双，按单价累加。</p>';
+    echo '<div class="options_group show_if_variable"><p>每双单价和库存数量在各个变体中填写。商品默认支持跨款式、颜色、尺码和筒高自由选袜，全单至少'.SelectionCart::minimum().'双，按单价累加。</p>';
     woocommerce_wp_checkbox(['id'=>'_sscn_selection_disabled','label'=>'暂停自由选袜','description'=>'勾选后，此商品不能加入选袜清单。']);
     echo '</div>';
 });
@@ -129,7 +130,7 @@ add_shortcode('sscn_choose_socks',static function(): string {
     catch (\Throwable $e) { return '<p>选袜服务暂时不可用，请稍后再试。</p>'; }
     $products=wc_get_products(['type'=>'variable','status'=>'publish','limit'=>100,'orderby'=>'menu_order','order'=>'ASC']);
     ob_start(); wc_print_notices();
-    echo '<div class="sscn-selection" data-state="'.esc_attr(wp_json_encode($state)).'"><p class="sscn-selection-lead">同款或不同款都可以，颜色、尺码自由选，至少选4双。</p><p class="sscn-selection-help">清单自动保存，稍后可以回来继续。</p><div class="sscn-selection-notice" role="status" aria-live="polite"></div>';
+    echo '<div class="sscn-selection" data-state="'.esc_attr(wp_json_encode($state)).'"><p class="sscn-selection-lead">同款或不同款都可以，颜色、尺码自由选，至少选'.SelectionCart::minimum().'双。</p><p class="sscn-selection-help">清单自动保存，稍后可以回来继续。</p><div class="sscn-selection-notice" role="status" aria-live="polite"></div>';
     if ($state['conflict']) {
         echo '<div class="sscn-selection-login-choice"><p>账户与登录前各有一份清单，请选择要继续的那份。</p><form method="post">';selection_hidden($state,'resolve');
         echo '<input type="hidden" name="guest_revision" value="'.esc_attr($state['conflict']['revision']).'"><button name="choice" value="account">继续账户清单（'.$state['count'].'双）</button> <button name="choice" value="guest">继续登录前清单（'.$state['conflict']['count'].'双）</button></form></div>';

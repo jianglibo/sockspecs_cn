@@ -39,6 +39,7 @@ function gateway_ready(string $method): bool {
     $fields = $section === 'alipay' ? ['private_key', 'app_cert', 'public_cert', 'root_cert'] : ['private_key', 'platform_cert'];
     if (empty($c['app_id']) || ($c['enabled'] ?? false) !== true) { return false; }
     foreach ($fields as $field) { if (empty($c[$field]) || !is_readable($c[$field])) { return false; } }
+    if ($section === 'alipay' && (($c['modes'][wp_is_mobile() ? 'wap' : 'page'] ?? false) !== true || in_wechat())) { return false; }
     if ($section === 'wechat') {
         if (empty($c['mch_id']) || empty($c['serial']) || empty($c['platform_serial']) || strlen($c['api_v3_key'] ?? '') !== 32) { return false; }
         $mode = payment_mode();
@@ -60,6 +61,7 @@ function settings_page(): void {
     echo '<form method="post">'; wp_nonce_field('sscn-commerce-settings');
     echo '<label><input type="checkbox" name="login_enabled" value="1" ' . checked(get_option('sscn_wechat_login_enabled', 'no'), 'yes', false) . '> 启用微信登录（同时需要私有配置授权）</label>';
     submit_button('保存'); echo '</form><p>微信支付、支付宝开关位于 WooCommerce → 设置 → 付款。密钥仅从网站目录外的私有文件读取，不显示在后台。</p>';
+    echo '<h2>手机号与邮箱登录</h2><p>' . esc_html(\SockSpecsCN\Auth\sms_ready() ? '短信登录已启用。' : '短信登录尚未启用，请核对私有配置中的 login_sms。') . ' 登录验证码与供应商新订单通知使用独立配置。顾客可在“我的账户 → 登录与绑定”管理手机号、邮箱和微信。</p>';
     echo '<h2>备案后需要配置的地址</h2><p>网站应用扫码登录与公众号网页授权回调：</p><code>' . esc_html(home_url('/?sscn_auth=callback')) . '</code>';
     echo '<p>支付通知：</p><code>' . esc_html(api_url('sscn_wechat')) . '</code><br><code>' . esc_html(api_url('sscn_alipay')) . '</code>';
     echo '<p>微信 JSAPI 支付页面：' . esc_html(wc_get_checkout_url()) . '（支付目录须覆盖订单付款页面）</p><p>自动退款尚未启用。请在商户平台退款后，在 WooCommerce 中记录手动退款。</p></div>';
@@ -74,3 +76,23 @@ function payer_client_ip(): string {
     }
     return filter_var($remote, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) ? $remote : '';
 }
+
+// Explain the available alternative when an embedded browser cannot pay.
+function mobile_payment_unavailable_message(): string {
+    if ((config()['alipay']['modes']['wap'] ?? false) === true) {
+        return '请在手机浏览器中打开本页，使用支付宝付款；也可以在电脑上使用微信扫码付款。';
+    }
+    return '手机端支付暂未开放，请使用电脑浏览器下单，可选择支付宝或微信扫码付款。';
+}
+
+add_filter('woocommerce_no_available_payment_methods_message', static function ($message) {
+    if (live_ready() && wp_is_mobile()) { return mobile_payment_unavailable_message(); }
+    return $message;
+});
+
+add_filter('render_block_woocommerce/checkout', static function ($html) {
+    if (live_ready() && wp_is_mobile() && !gateway_ready('sscn_wechat') && !gateway_ready('sscn_alipay')) {
+        return '<p class="woocommerce-info">' . esc_html(mobile_payment_unavailable_message()) . '</p>' . $html;
+    }
+    return $html;
+});

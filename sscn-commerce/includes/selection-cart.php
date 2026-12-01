@@ -1,12 +1,15 @@
 <?php
-/** Unified minimum-four-pair selections, using native variation inventory/order lines. */
+/** Configurable minimum-pair selections, using native variation inventory/order lines. */
 namespace SockSpecsCN\Commerce;
 defined('ABSPATH') || exit;
 
 final class SelectionCart {
     private static bool $adding = false;
     public static function adding(): bool { return self::$adding; }
-    public static function minimum(): int { return 4; }
+    public static function minimum(): int {
+        $value = get_option('sscn_selection_minimum', 4);
+        return is_scalar($value) && preg_match('/^[1-9][0-9]{0,3}$/D', (string)$value) ? (int)$value : 4;
+    }
     public static function normalize($items): array {
         if (!is_array($items) || count($items) > 500) { throw new \RuntimeException('所选规格过多，请分次购买。'); }
         $result = [];
@@ -43,7 +46,7 @@ final class SelectionCart {
     public static function quote(int $size, array $items, bool $complete = false): array {
         $items = self::normalize($items);
         $size = array_sum($items);
-        if ($complete && $size < self::minimum()) { throw new \RuntimeException('至少选择4双袜子。'); }
+        if ($complete && $size < self::minimum()) { throw new \RuntimeException('至少选择' . self::minimum() . '双袜子。'); }
         $cache = []; $lines = []; $sum = 0; $signature = [];
         foreach ($items as $id => $qty) {
             $v = wc_get_product($id);

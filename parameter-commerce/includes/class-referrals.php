@@ -119,7 +119,7 @@ final class Referrals {
 		if ( preg_match( '/^sscn-ref-([1-9][0-9]*)-[a-f0-9]{20}$/D', $code, $match ) ) {
 			$id = (int) $match[1];
 			if ( hash_equals( self::code( $id ), $code ) && get_userdata( $id ) ) {
-				return $id;
+				return (int) apply_filters( 'sscn_referrer_account', $id );
 			}
 		}
 		return 0;

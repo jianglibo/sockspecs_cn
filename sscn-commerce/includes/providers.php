@@ -51,7 +51,7 @@ final class Providers {
         $options->protocol = 'https';
         $options->gatewayHost = 'openapi.alipay.com';
         $options->appId = $a['app_id'];
-        $options->signType = 'SCNA2';
+        $options->signType = 'RSA2';
         $options->merchantPrivateKey = preg_replace('/-----[^-]+-----|\s+/', '', file_get_contents($a['private_key']));
         $options->merchantCertPath = $a['app_cert'];
         $options->alipayCertPath = $a['public_cert'];
@@ -69,13 +69,23 @@ final class Providers {
     }
 
     public function alipay_notification(array $params): ?array {
+        // Legacy notify_url routing data is echoed in the POST but is not signed by Alipay.
+        // Remove only our exact routing field; every payment/business field stays signed.
+        if (array_key_exists('wc-api', $params)) {
+            if ($params['wc-api'] !== 'sscn_alipay') { throw new \RuntimeException('Invalid Alipay notification route'); }
+            unset($params['wc-api']);
+        }
         foreach ($params as $value) {
             if (!is_string($value)) { throw new \RuntimeException('Invalid notification fields'); }
         }
-        if (($params['app_id'] ?? '') !== $this->config['alipay']['app_id'] ||
-            ($params['sign_type'] ?? '') !== 'SCNA2' || empty($params['sign']) ||
-            !$this->alipay()->common()->verifyNotify($params)) {
-            throw new \RuntimeException('Invalid Alipay signature or application');
+        if (($params['app_id'] ?? '') !== $this->config['alipay']['app_id']) {
+            throw new \RuntimeException('Alipay application mismatch');
+        }
+        if (($params['sign_type'] ?? '') !== 'RSA2' || empty($params['sign'])) {
+            throw new \RuntimeException('Alipay signature fields invalid');
+        }
+        if (!$this->alipay()->common()->verifyNotify($params)) {
+            throw new \RuntimeException('Alipay signature verification failed');
         }
         if (!in_array($params['trade_status'] ?? '', ['TRADE_SUCCESS', 'TRADE_FINISHED'], true)) {
             return null;

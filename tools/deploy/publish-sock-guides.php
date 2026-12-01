@@ -11,10 +11,13 @@ $definitions = [
     'sock-price' => ['袜子的价格差在哪里？', '了解材料品质、用量和织造工艺如何影响袜子的价格。'],
     'wool-content' => ['羊毛含量怎么看？', '区分成品含量、纱线配比与羊毛种类，查看检测报告的适用范围。'],
     'sock-thickness' => ['日常穿着怎么选厚薄和毛圈？', '从鞋内空间、气温和活动量出发，选择袜子厚薄与毛圈分布。'],
+    'fiber-percentage' => ['棉和羊毛含量越高，袜子就越好吗？', '了解棉、羊毛与合成纤维各自的特点，选择适合自己的袜子。'],
 ];
 $menu_id = (int) (get_nav_menu_locations()['primary'] ?? 0);
 if (!$menu_id) { throw new RuntimeException('Primary menu missing'); }
 $state = get_option('sscn_sock_guides_20261021', []);
+$fiber_id = (int) get_option('sscn_fiber_guide_20261027', 0);
+if ($fiber_id) { $state['fiber-percentage'] = $fiber_id; }
 $slugs = array_merge(array_keys($definitions), ['sock-guides']);
 foreach ($slugs as $slug) {
     $existing = get_page_by_path($slug, OBJECT, ['page', 'post']);
@@ -94,4 +97,4 @@ $matches = array_filter(wp_get_nav_menu_items($menu_id) ?: [], static function (
 });
 if (count($matches) !== 1) { throw new RuntimeException('Guide navigation verification failed'); }
 foreach ($state as $slug=>$id) { WP_CLI::log($slug.': '.get_permalink($id)); }
-WP_CLI::success('Three Chinese guides, index, category and navigation verified.');
+WP_CLI::success('Chinese guides, index, category and navigation verified.');

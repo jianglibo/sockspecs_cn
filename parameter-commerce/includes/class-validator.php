@@ -85,7 +85,7 @@ final class Validator {
 		$date = $data['measured_at'];
 		if ( '' !== $date ) {
 			$parsed = \DateTimeImmutable::createFromFormat( '!Y-m-d', $date );
-			if ( ! $parsed || $parsed->format( 'Y-m-d' ) !== $date || $date > gmdate( 'Y-m-d' ) ) {
+			if ( ! $parsed || $parsed->format( 'Y-m-d' ) !== $date || $date > current_time( 'Y-m-d' ) ) {
 				$errors['measured_at'] = __( 'Enter a valid, nonfuture source or measurement date (YYYY-MM-DD).', 'parameter-commerce' );
 			}
 		} else {

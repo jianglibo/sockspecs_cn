@@ -19,9 +19,7 @@ if ($page && $page->post_content!=='[sscn_choose_socks]') { throw new RuntimeExc
 if($mode==='apply'){
  SelectionDraft::install();
  if(!$page){$id=wp_insert_post(['post_title'=>'自由选袜','post_name'=>'choose-socks','post_type'=>'page','post_status'=>'publish','post_content'=>'[sscn_choose_socks]'],true);if(is_wp_error($id))throw new RuntimeException($id->get_error_message());$page=get_post($id);}
- $locations=get_theme_mod('nav_menu_locations');$menu=$locations['primary']??0;
- if($menu){$found=false;foreach(wp_get_nav_menu_items($menu)?:[] as $item){if((int)$item->object_id===$page->ID&&$item->object==='page')$found=true;}
- if(!$found){$id=wp_update_nav_menu_item($menu,0,['menu-item-object-id'=>$page->ID,'menu-item-object'=>'page','menu-item-type'=>'post_type','menu-item-title'=>'自由选袜','menu-item-status'=>'publish']);if(is_wp_error($id))throw new RuntimeException($id->get_error_message());}}
+ // Selection remains accessible from product/cart links; no standalone primary menu entry.
  if(!wp_next_scheduled('sscn_selection_cleanup'))wp_schedule_event(time()+DAY_IN_SECONDS,'daily','sscn_selection_cleanup');
 }
 if($mode==='verify'&&(!$page||$page->post_status!=='publish'||get_option('sscn_selection_schema')!=='1'))throw new RuntimeException('Selection setup incomplete');

@@ -139,7 +139,7 @@ foreach ( array(
 <?php endforeach; ?></select></label>
 </div></details>
 <p class="pc-catalog-auto-hint" hidden><?php esc_html_e( 'Selections update results automatically.', 'parameter-commerce' ); ?></p>
-<button type="submit"><?php esc_html_e( 'Apply filters', 'parameter-commerce' ); ?></button><a href="<?php echo esc_url( Comparison::carry( get_permalink() ) ); ?>"><?php esc_html_e( 'Clear all filters', 'parameter-commerce' ); ?></a>
+<button type="submit"><?php esc_html_e( 'Apply filters', 'parameter-commerce' ); ?></button><a rel="<?php echo esc_attr( Comparison::link_rel( Comparison::carry( get_permalink() ) ) ); ?>" href="<?php echo esc_url( Comparison::carry( get_permalink() ) ); ?>"><?php esc_html_e( 'Clear all filters', 'parameter-commerce' ); ?></a>
 </form>
 </details>
 <div class="pc-catalog-results">
@@ -166,14 +166,14 @@ foreach ( $result['items'] as $item ) :
 	if ( $item['variation_id'] ) {
 		$url = add_query_arg( 'pc_variation', $item['variation_id'], $url ); }
 	?>
-<article class="pc-catalog-card"><a href="<?php echo esc_url( $url ); ?>"><?php echo wp_kses_post( $p->get_image( 'woocommerce_thumbnail' ) ); ?><h2><?php echo esc_html( $p->get_name() ); ?></h2></a>
+<article class="pc-catalog-card"><a rel="<?php echo esc_attr( Comparison::link_rel( $url ) ); ?>" href="<?php echo esc_url( $url ); ?>"><?php echo wp_kses_post( $p->get_image( 'woocommerce_thumbnail' ) ); ?><h2><?php echo esc_html( $p->get_name() ); ?></h2></a>
 	<?php echo wp_kses_post( Wear_Profile::render( $p, true ) ); ?>
 <p><?php echo esc_html( $p->get_sku() ); ?></p><p><?php echo wp_kses_post( $p->get_price_html() ); ?></p>
 	<?php
 	if ( $item['variation_id'] ) :
 		?>
 		<p><?php echo esc_html( wc_get_formatted_variation( $p, true, true, true ) ); ?></p><?php endif; ?>
-<a href="<?php echo esc_url( $url ); ?>"><?php esc_html_e( 'View specifications and options', 'parameter-commerce' ); ?></a>
+<a rel="<?php echo esc_attr( Comparison::link_rel( $url ) ); ?>" href="<?php echo esc_url( $url ); ?>"><?php esc_html_e( 'View specifications and options', 'parameter-commerce' ); ?></a>
 	<?php
 	if ( ! $staff_preview ) {
 		Comparison::action( $p->get_id(), $comparison_return );
@@ -193,7 +193,8 @@ foreach ( array(
 	$f['page'] + 1 => __( 'Next page', 'parameter-commerce' ),
 ) as $page_number => $label ) {
 	if ( $page_number > 0 && $page_number <= $result['pages'] ) {
-		echo '<a href="' . esc_url( Comparison::carry( add_query_arg( array_merge( $links, array( 'pc_page' => $page_number ) ), get_permalink() ) ) ) . '">' . esc_html( $label ) . '</a>'; }
+		$page_url = Comparison::carry( add_query_arg( array_merge( $links, array( 'pc_page' => $page_number ) ), get_permalink() ) );
+		echo '<a rel="' . esc_attr( Comparison::link_rel( $page_url ) ) . '" href="' . esc_url( $page_url ) . '">' . esc_html( $label ) . '</a>'; }
 }
 ?>
 </nav></div></div></div>

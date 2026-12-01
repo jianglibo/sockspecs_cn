@@ -7,7 +7,9 @@ if(!defined('WP_CLI')||!WP_CLI||wp_get_environment_type()!=='local'||DB_NAME!=='
 function sel_check($ok,$label){if(!$ok)throw new RuntimeException($label);}
 function sel_reject($fn,$label){try{$fn();}catch(Exception $e){return;}throw new RuntimeException('Expected rejection: '.$label);}
 $ids=[];$owners=[];$users=[];$oldUser=get_current_user_id();$oldCookie=$_COOKIE['sscn_selection']??null;
+$oldMinimum=get_option('sscn_selection_minimum',false);
 try{
+ update_option('sscn_selection_minimum',4);
  D::install();wp_set_current_user(0);$_COOKIE['sscn_selection']=bin2hex(random_bytes(32));$owners[]=D::owner();
  wc_load_cart();WC()->cart->empty_cart();$vs=[];$parents=[];
  foreach(['39.00','59.00'] as $price){
@@ -74,9 +76,26 @@ try{
  $state=D::operate(['op'=>'commit','revision'=>$state['revision'],'signature'=>$state['signature']]);sel_check(WC()->cart->get_cart_contents_count()===5,'Commit repeated safely');
  $group=reset(WC()->cart->cart_contents)['pc_pack']['id'];$state=D::operate(['op'=>'edit_cart','revision'=>$state['revision'],'group'=>$group]);sel_check($state['count']===5&&WC()->cart->is_empty(),'Edit returns choices without duplicating cart');
  $state=D::operate(['op'=>'save','revision'=>$state['revision'],'items'=>[$vs[0]=>3]]);sel_reject(fn()=>D::operate(['op'=>'commit','revision'=>$state['revision'],'signature'=>$state['signature']]),'Small draft cannot checkout');
+ // Save through WooCommerce's real settings sanitizer, then exercise a preexisting cart.
+ require_once WC_ABSPATH.'includes/admin/class-wc-admin-settings.php';
+ $settings=apply_filters('woocommerce_get_settings_products',[],'sscn_selection');
+ WC()->cart->empty_cart();S::add(S::quote(4,[$vs[0]=>4],true),wp_generate_uuid4());
+ WC_Admin_Settings::save_fields($settings,['sscn_selection_minimum'=>'6']);
+ sel_check(S::minimum()===6&&D::operate(['op'=>'load'])['minimum']===6,'Setting and saved draft expose new minimum');
+ sel_check(B::cart_error(WC()->cart)!=='','Existing four-pair cart blocked after minimum increases');
+ sel_reject(fn()=>S::quote(5,[$vs[0]=>5],true),'Five pairs rejected at six-pair minimum');
+ sel_check(S::quote(6,[$vs[0]=>6],true)['total']===5850,'Six pairs accepted at unchanged unit price');
+ sel_check(S::quote(7,[$vs[0]=>7],true)['total']===6825,'Seven pairs accepted without pack tiers');
+ ob_start();do_action('woocommerce_product_options_inventory_product_data');$inventory=ob_get_clean();
+ sel_check(str_contains($inventory,'全单至少6双'),'Product admin hint reflects setting');
+ foreach(['0','-1','2.5','','abc','10000'] as $bad){WC_Admin_Settings::save_fields($settings,['sscn_selection_minimum'=>$bad]);sel_check(S::minimum()===6,'Invalid setting preserves minimum');}
+ WC_Admin_Settings::save_fields($settings,['sscn_selection_minimum'=>'4']);
+ sel_check(B::cart_error(WC()->cart)==='','Lowering setting makes existing cart valid again');
+ WC()->cart->empty_cart();
  $v=wc_get_product($vs[0]);$v->set_stock_quantity(0);$v->save();sel_reject(fn()=>S::quote(4,[$vs[0]=>4],true),'Unavailable stock excluded');
  WP_CLI::success('Selection: arbitrary totals >=4, fixed-unit arithmetic, stock, tampering, retry/rollback, native order metadata, draft restoration/isolation/concurrency/login and cart editing passed.');
 }finally{
+ if($oldMinimum===false)delete_option('sscn_selection_minimum');else update_option('sscn_selection_minimum',$oldMinimum);
  if(WC()->cart){WC()->cart->empty_cart();WC()->cart->set_session();WC()->session->save_data();}
  global $wpdb;foreach($owners as $owner)$wpdb->delete(D::table(),['owner_key'=>$owner]);
  require_once ABSPATH.'wp-admin/includes/user.php';foreach($users as $id)wp_delete_user($id);

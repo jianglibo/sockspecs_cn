@@ -1,0 +1,9 @@
+# Explicit recording cancellation target — 2026-11-03
+
+Replace the 64px upward-distance trigger with a visible 220×72px cancellation target above the recording button, separated by 72px (viewport-clamped). The target appears while acquiring/holding recording and changes to 松开取消录音 when the pointer is inside it. Both coordinates must be within the displayed rectangle; moving out restores submission. Release rechecks the final coordinates. Keyboard Escape still cancels. Native interruption/hidden-page cancellation remains for safety.
+
+Only during an active hold, a root class disables selection/callouts, sheet scrolling is locked, and non-passive touchmove plus selectstart/contextmenu handlers suppress native gestures. Normal scrolling and text editing return immediately on release/cancel/error. The target uses pointer-events:none so it cannot steal capture. It is excluded from accessibility announcements; the recording button describes the gesture and Escape alternative. Repeated release after automatic stop does not interrupt pending transcription.
+
+Validation: browser and native recorder unit tests pass, including slight/sideways movement, target entry/exit, release outside, legacy touch, and cleanup. A 390×700 mobile browser with genuine emulated touch events and mocked WeChat bridge recorded through an 8px movement without selection; entering the target and releasing made no transcription call. Selection stayed empty and gesture locks/target were cleared. Visually reviewed the mobile cancellation screenshot. Physical WeChat remains a user-device check; no real audio or AI charges occurred.
+
+Deployed domestic release `20261103T114801581583Z`, rollback `20261103T113032921282Z`. Full official deployment checks passed. Live template/asset version `20261103.11`, hidden target and accessibility instruction verified. Post-deployment payload comparison is clean.

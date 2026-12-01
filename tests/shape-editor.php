@@ -6,7 +6,7 @@ use ParameterCommerce\Size_Shape as S;
 use ParameterCommerce\Repository as R;
 use ParameterCommerce\Failure;
 function sh_ok($ok,$msg){if(!$ok)throw new RuntimeException($msg);echo "PASS $msg\n";}
-function sh_form($p){$g=E::groups($p);$rows=[];foreach($g as $k=>$r)$rows[$k]=$r['values']+['confirm'=>'1'];return ['pc_shape_nonce'=>wp_create_nonce('pc_shape_edit_'.$p->get_id()),'pc_shape_token'=>E::token($p->get_id(),$g),'pc_shape_rows'=>$rows,'pc_shape_source'=>'platform_measured','pc_shape_date'=>gmdate('Y-m-d'),'pc_shape_count'=>'1','pc_shape_note'=>'FICTIONAL test: white sample; ruler and scale.','pc_shape_protocol'=>'1'];}
+function sh_form($p){$g=E::groups($p);$rows=[];foreach($g as $k=>$r)$rows[$k]=$r['values']+['confirm'=>'1'];return ['pc_shape_nonce'=>wp_create_nonce('pc_shape_edit_'.$p->get_id()),'pc_shape_token'=>E::token($p->get_id(),$g),'pc_shape_rows'=>$rows,'pc_shape_source'=>'platform_measured','pc_shape_date'=>current_time('Y-m-d'),'pc_shape_count'=>'1','pc_shape_note'=>'FICTIONAL test: white sample; ruler and scale.','pc_shape_protocol'=>'1'];}
 function sh_reject($p,$form,$msg){try{E::apply($p,$form);}catch(Failure $e){sh_ok(true,$msg);return;}throw new RuntimeException('Did not reject '.$msg);}
 require_once WC_ABSPATH.'includes/admin/wc-meta-box-functions.php';
 require_once WC_ABSPATH.'includes/admin/class-wc-admin-meta-boxes.php';
@@ -19,12 +19,14 @@ try{
  $form['pc_shape_note']='';
  $bad=$form;$bad['pc_shape_source']='';sh_reject($p,$bad,'source remains required with optional note');
  $bad=$form;$bad['pc_shape_date']='';sh_reject($p,$bad,'date remains required with optional note');
+ $bad=$form;$bad['pc_shape_date']=current_datetime()->modify('+1 day')->format('Y-m-d');sh_reject($p,$bad,'tomorrow in site timezone rejected');
+ $bad=$form;$bad['pc_shape_date']='2026-02-30';sh_reject($p,$bad,'impossible calendar date rejected');
  $bad=$form;unset($bad['pc_shape_protocol']);sh_reject($p,$bad,'unconfirmed measurement method rejected');
  $bad=$form;$bad['pc_shape_nonce']='bad';sh_reject($p,$bad,'invalid nonce rejected');
  $bad=$form;unset($bad['pc_shape_rows'][$keys[0]]['confirm']);sh_reject($p,$bad,'unconfirmed color sharing rejected');
  $bad=$form;$bad['pc_shape_rows'][$keys[1]]['foot_length_mm']='-1';sh_reject($p,$bad,'one invalid field rejects complete batch');
  sh_ok(!R::listing($p->get_id(),1),'invalid batch left zero claims');
- sh_ok(E::apply($p,$form)===6,'empty note allows publishing three measurements on two colors');
+ sh_ok(E::apply($p,$form)===6,'site-local today with empty note publishes three measurements on two colors');
  sh_reject($p,$form,'stale form rejected after publication');
  $g=E::groups($p);$ids=array_keys($g[$keys[0]]['members']);
  foreach($ids as $id){$c=E::records($p->get_id(),$id);sh_ok((float)$c['leg_height_mm']['value_num']===125.0 && (float)$c['foot_length_mm']['value_num']===180.0 && (float)$c['pair_weight_g']['value_num']===52.0,'cm converted to dictionary mm, grams retained');}

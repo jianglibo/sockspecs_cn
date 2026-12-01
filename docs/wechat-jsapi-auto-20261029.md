@@ -1,0 +1,7 @@
+# WeChat browser cashier auto-start — 2026-10-29
+
+The domestic JSAPI receipt page now invokes the cashier once when the bridge is ready and the document is visible. “Place order” is the initiating user action; “继续支付” remains as a manual fallback. Repeated bridge/visibility events do not reopen a cancelled or failed payment. A busy guard prevents duplicate invocation. A successful browser result disables retry and immediately queries the existing server-confirmation endpoint; only server-confirmed payment triggers the existing success redirect. A confirmed paid event also suppresses a late bridge invocation. Native QR, external-browser H5 and Alipay paths are unchanged. Asset version increased to 1.0.1.
+
+Validation: existing commerce JS test updated for the new behavior without removing its test entry; additional lifecycle tests cover immediate/delayed readiness, hidden documents, repeated events, cancellation, failure, exceptions, manual retry, confirmation hold and already-paid suppression. Full composer check passed, including status/sync checks. No real payment initiated by the agent; actual mobile WeChat confirmation remains an operator test.
+
+Deployed release 20261029T112746120833Z (rollback 20261029T111458984604Z). Public versioned JSAPI asset hash matches tested local source; homepage HTTP 200. The initial combined test-replacement/deployment command was rejected by automatic review; retained the legacy test entry, expanded its assertions and independently passed the full suite before approved deployment.

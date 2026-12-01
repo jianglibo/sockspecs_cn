@@ -104,7 +104,7 @@ final class Storefront_Language {
 			'en' => 'English',
 			'zh' => '中文',
 		) as $code => $label ) {
-			echo '<a href="' . esc_url( add_query_arg( 'pc_lang', $code ) ) . '" lang="' . esc_attr( 'zh' === $code ? 'zh-CN' : 'en' ) . '"' . ( $active === $code ? ' aria-current="true"' : '' ) . '>' . esc_html( $label ) . '</a>';
+			echo '<a rel="' . esc_attr( Comparison::link_rel( add_query_arg( 'pc_lang', $code ) ) ) . '" href="' . esc_url( add_query_arg( 'pc_lang', $code ) ) . '" lang="' . esc_attr( 'zh' === $code ? 'zh-CN' : 'en' ) . '"' . ( $active === $code ? ' aria-current="true"' : '' ) . '>' . esc_html( $label ) . '</a>';
 		}
 		echo '</nav>';
 	}

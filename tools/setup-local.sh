@@ -12,7 +12,7 @@ if [[ ! -e .env ]]; then
     printf 'SSCN_DB_PASSWORD=%s\n' "$(openssl rand -hex 24)"
     printf 'SSCN_DB_ROOT_PASSWORD=%s\n' "$(openssl rand -hex 24)"
     printf 'SSCN_ADMIN_PASSWORD=%s\n' "$(openssl rand -hex 16)"
-    printf 'SSCN_DB_PORT=33089\nSSCN_HTTP_PORT=8089\nSSCN_WP_VERSION=7.1.3\nSSCN_WC_VERSION=11.2.1\n'
+    printf 'SSCN_DB_PORT=33089\nSSCN_HTTP_PORT=8089\nSSCN_WP_VERSION=7.1.4\nSSCN_WC_VERSION=11.2.1\n'
    } > .env)
 fi
 source tools/local-env.sh

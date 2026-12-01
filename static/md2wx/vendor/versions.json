@@ -1,0 +1,16 @@
+[
+  {
+    "name": "markdown-it",
+    "version": "15.0.3",
+    "source": "https://registry.npmjs.org/markdown-it/-/markdown-it-15.0.3.tgz",
+    "file": "markdown-it.min.js",
+    "sha256": "391f2aa638e75e6c7859d0a5c5650ef0956722a45998f17e05b83bc655778e1e"
+  },
+  {
+    "name": "dompurify",
+    "version": "3.4.17",
+    "source": "https://registry.npmjs.org/dompurify/-/dompurify-3.4.17.tgz",
+    "file": "purify.min.js",
+    "sha256": "cd37898f9782adf54820c413191b5691803f0f137c799d6edcfd38523b4c2c31"
+  }
+]

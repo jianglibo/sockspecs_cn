@@ -1,0 +1,13 @@
+.sscn-official-follow{max-width:100%;color:var(--ink,#25382d);font-size:14px;line-height:1.65}
+.sscn-official-follow>summary{cursor:pointer;width:fit-content;text-underline-offset:3px}
+.sscn-official-follow>summary:hover{text-decoration:underline}
+.sscn-official-follow>summary:focus-visible{outline:2px solid var(--accent,#385441);outline-offset:4px;border-radius:2px}
+.sscn-official-follow__body{width:306px;max-width:100%;padding:20px;margin-top:12px;border:1px solid var(--line,#dce1db);border-radius:8px;background:#fff;text-align:center}
+.sscn-official-follow__body p{margin:8px 0}
+.sscn-official-follow__name strong{font-size:17px}
+.sscn-official-follow__name span,.sscn-official-follow__hint{font-size:13px;color:var(--muted,#5b665e)}
+.sscn-official-follow__qr{display:block;width:258px;height:auto;max-width:100%;margin:12px auto;background:#fff}
+.sscn-official-follow--supplier,.sscn-official-follow--account{margin:24px 0}
+.sscn-official-follow--footer{flex-basis:100%}
+.sscn-official-follow__mobile{display:none}
+@media(max-width:640px){.sscn-official-follow--footer{width:100%}.sscn-official-follow__desktop{display:none}.sscn-official-follow__mobile{display:inline}}

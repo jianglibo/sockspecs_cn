@@ -91,10 +91,12 @@ update_option('woocommerce_currency','EUR');$check(!Program::enabled(),'Currency
 update_option('sscn_referrals_enabled','no');$check(!Program::enabled(),'Program can pause');$partial->update_status('refunded');$check(Store::balance($b)===$before-500,'Refunds reconcile while paused');update_option('sscn_referrals_enabled','yes');
 // Native pack pricing plus native referral coupon and zero shipping stay intact.
 $cart(0,($testTag.'-pack-ref@example.invalid'));WC()->cart->empty_cart();
-$model=wc_get_product(wc_get_product_id_by_sku('SS-001-X70'));$children=$model->get_children();
-Pack::add_pack($model->get_id(),4,[$children[0]=>4]);WC()->cart->calculate_totals();$beforepack=WC()->cart->get_cart_contents_total();
+$model=new WC_Product_Variable();$model->set_name('DEMO ONLY referral selection');$model->set_status('publish');$model->set_tax_status('none');
+$attr=new WC_Product_Attribute();$attr->set_name('color');$attr->set_options(['black']);$attr->set_variation(true);$model->set_attributes([$attr]);$model->save();$testProducts[]=$model->get_id();
+$variant=new WC_Product_Variation();$variant->set_parent_id($model->get_id());$variant->set_status('publish');$variant->set_attributes(['color'=>'black']);$variant->set_regular_price('10');$variant->set_tax_status('none');$variant->set_manage_stock(true);$variant->set_stock_quantity(60);$variant->save();$testProducts[]=$variant->get_id();WC_Product_Variable::sync($model->get_id());
+SockSpecsCN\Commerce\SelectionCart::add(SockSpecsCN\Commerce\SelectionCart::quote(SockSpecsCN\Commerce\SelectionCart::minimum(),[$variant->get_id()=>SockSpecsCN\Commerce\SelectionCart::minimum()],true),wp_generate_uuid4());WC()->cart->calculate_totals();$beforepack=WC()->cart->get_cart_contents_total();
 WC()->cart->apply_coupon(Program::code($a));WC()->cart->calculate_totals();
-$check(abs(WC()->cart->get_cart_contents_total()-($beforepack-5))<.001,'Four-pair domestic pack receives five-yuan discount');
+$check(abs(WC()->cart->get_cart_contents_total()-($beforepack-5))<.001,'Minimum-pair domestic selection receives five-yuan discount');
 $check(Pack::cart_error(WC()->cart)==='','Referral discount preserves native pack integrity');
 // Signed-in account rendering never exposes another customer's email/order data.
 wp_set_current_user($a);ob_start();Program::account();$html=ob_get_clean();$check(str_contains($html,Program::code($a)) && !str_contains($html,($testTag.'-friend-1@example.invalid')),'Private balance UI contains only own referral details');

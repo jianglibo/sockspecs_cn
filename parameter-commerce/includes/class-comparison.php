@@ -18,7 +18,49 @@ final class Comparison {
 	/** Register the shortcode and scoped assets. @return void */
 	public static function register_hooks() {
 		add_action( 'init', array( self::class, 'register' ) );
+		add_filter( 'wp_robots', array( self::class, 'crawl_robots' ) );
+		add_filter( 'robots_txt', array( self::class, 'crawl_rules' ) );
 		add_action( 'wp_enqueue_scripts', array( self::class, 'assets' ) );
+	}
+
+	/**
+	 * Keep visitor comparison state out of search indexes.
+	 *
+	 * @param array $robots Existing WordPress robots directives.
+	 * @return array
+	 */
+	public static function crawl_robots( $robots ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only crawler metadata; no state changes.
+		if ( array_key_exists( 'pc_compare', $_GET ) ) {
+			unset( $robots['index'] );
+			$robots['noindex'] = true;
+		}
+		return $robots;
+	}
+
+	/**
+	 * Ordinary product URLs remain followable; only state-bearing links opt out.
+	 *
+	 * @param string $url Unescaped destination URL.
+	 * @return string
+	 */
+	public static function link_rel( $url ) {
+		$query = wp_parse_url( $url, PHP_URL_QUERY );
+		$args  = array();
+		if ( is_string( $query ) ) {
+			parse_str( $query, $args );
+		}
+		return array_key_exists( 'pc_compare', $args ) ? 'nofollow' : '';
+	}
+
+	/**
+	 * Append comparison-state exclusions without replacing native store rules.
+	 *
+	 * @param string $output Existing robots.txt content.
+	 * @return string
+	 */
+	public static function crawl_rules( $output ) {
+		return rtrim( $output ) . "\n\nUser-agent: *\nDisallow: /*?*pc_compare=\n";
 	}
 
 	/** Register the server-rendered page. @return void */
@@ -147,7 +189,7 @@ final class Comparison {
 			}
 			$next  = $selected ? array_values( array_diff( $ids, array( $id ) ) ) : array_merge( $ids, array( $id ) );
 			$label = $selected ? __( 'Remove from comparison', 'parameter-commerce' ) : __( 'Add to comparison', 'parameter-commerce' );
-			echo '<p><a class="pc-compare-action" href="' . esc_url( self::carry( $destination ? $destination : self::url(), $next ) ) . '" aria-label="' . esc_attr( $label . ': ' . Public_Specifications::scope_label( $item['product'] ) ) . '">' . esc_html( $label ) . '</a></p>';
+			echo '<p><a class="pc-compare-action" rel="nofollow" href="' . esc_url( self::carry( $destination ? $destination : self::url(), $next ) ) . '" aria-label="' . esc_attr( $label . ': ' . Public_Specifications::scope_label( $item['product'] ) ) . '">' . esc_html( $label ) . '</a></p>';
 		} catch ( Failure $error ) {
 			echo '<p class="pc-compare-error">' . esc_html( $error->getMessage() ) . ' <a href="' . esc_url( self::url() ) . '">' . esc_html__( 'Clear comparison', 'parameter-commerce' ) . '</a></p>';
 		}
@@ -173,9 +215,9 @@ final class Comparison {
 				$p     = $item['product'];
 				$next  = array_values( array_diff( $ids, array( $p->get_id() ) ) );
 				$label = Public_Specifications::scope_label( $p );
-				echo '<li>' . esc_html( $label ) . ' <a href="' . esc_url( self::carry( $destination ? $destination : self::url(), $next ) ) . '" aria-label="' . esc_attr( __( 'Remove from comparison', 'parameter-commerce' ) . ': ' . $label ) . '">' . esc_html__( 'Remove', 'parameter-commerce' ) . '</a></li>';
+				echo '<li>' . esc_html( $label ) . ' <a rel="nofollow" href="' . esc_url( self::carry( $destination ? $destination : self::url(), $next ) ) . '" aria-label="' . esc_attr( __( 'Remove from comparison', 'parameter-commerce' ) . ': ' . $label ) . '">' . esc_html__( 'Remove', 'parameter-commerce' ) . '</a></li>';
 			}
-			echo '</ul><a href="' . esc_url( self::carry( self::url(), $ids ) ) . '">' . esc_html__( 'Compare selections', 'parameter-commerce' ) . '</a> · ';
+			echo '</ul><a rel="nofollow" href="' . esc_url( self::carry( self::url(), $ids ) ) . '">' . esc_html__( 'Compare selections', 'parameter-commerce' ) . '</a> · ';
 		} catch ( Failure $error ) {
 			echo '<p role="alert">' . esc_html( $error->getMessage() ) . '</p>';
 		}
@@ -351,7 +393,7 @@ final class Comparison {
 		echo '<section class="pc-comparison"><h2>' . esc_html__( 'Compare socks', 'parameter-commerce' ) . '</h2>';
 		self::toolbar();
 		if ( Plugin::has_woocommerce() ) {
-			echo '<p><a href="' . esc_url( self::carry( Catalog::url() ) ) . '">' . esc_html__( 'Choose products from the catalog', 'parameter-commerce' ) . '</a></p>';
+			echo '<p><a rel="' . esc_attr( self::link_rel( self::carry( Catalog::url() ) ) ) . '" href="' . esc_url( self::carry( Catalog::url() ) ) . '">' . esc_html__( 'Choose products from the catalog', 'parameter-commerce' ) . '</a></p>';
 		}
 		try {
 			$ids = self::current();

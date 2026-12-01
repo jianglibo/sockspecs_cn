@@ -14,18 +14,46 @@ require_once __DIR__ . '/includes/config.php';
 if (!domestic_site()) { return; }
 $autoload = defined('SSCN_COMMERCE_AUTOLOAD') ? SSCN_COMMERCE_AUTOLOAD : '/srv/sockspecs-cn/current/commerce-libraries/vendor/autoload.php';
 if (is_readable($autoload)) { require_once $autoload; }
+require_once __DIR__ . '/includes/account-auth.php';
 require_once __DIR__ . '/includes/login.php';
 require_once __DIR__ . '/includes/providers.php';
+require_once __DIR__ . '/includes/payment-ui.php';
 require_once __DIR__ . '/includes/wear-feedback.php';
+require_once __DIR__ . '/includes/wear-experience.php';
 require_once __DIR__ . '/includes/selection-cart.php';
+require_once __DIR__ . '/includes/selection-settings.php';
 require_once __DIR__ . '/includes/selection-draft.php';
 require_once __DIR__ . '/includes/selection-ui.php';
 require_once __DIR__ . '/includes/color-substitution.php';
+require_once __DIR__ . '/includes/supplier-orders.php';
+require_once __DIR__ . '/includes/supplier-availability.php';
+require_once __DIR__ . '/includes/supplier-finance.php';
+require_once __DIR__ . '/includes/supplier-ledger.php';
+require_once __DIR__ . '/includes/supplier-ledger-ui.php';
+require_once __DIR__ . '/includes/supplier-finance-ui.php';
+require_once __DIR__ . '/includes/product-margin.php';
+require_once __DIR__ . '/includes/supplier-sms.php';
+require_once __DIR__ . '/includes/supplier-ui.php';
+require_once __DIR__ . '/includes/supplier-route.php';
+require_once __DIR__ . '/includes/official-account.php';
+require_once __DIR__ . '/includes/registration.php';
+require_once __DIR__ . '/includes/account-auth-ui.php';
+require_once __DIR__ . '/includes/admin-user-columns.php';
+require_once __DIR__ . '/includes/account-merge.php';
+require_once __DIR__ . '/includes/pending-orders.php';
+require_once __DIR__ . '/includes/payment-sync.php';
+require_once __DIR__ . '/includes/media-webp.php';
+require_once __DIR__ . '/includes/privacy.php';
+require_once __DIR__ . '/includes/address-format.php';
+require_once __DIR__ . '/includes/food-tool.php';
+
+require_once __DIR__ . '/includes/payment-diagnostics.php';
 
 const ATTEMPT_META = '_sscn_payment_attempt';
 
 function api_url(string $name): string {
-    // Provider callbacks must bypass storefront language redirects.
+    // Dedicated callback paths avoid mixing unsigned routing fields into signed POST data.
+    if (in_array($name, ['sscn_wechat', 'sscn_alipay'], true)) { return home_url('/wc-api/' . $name . '/'); }
     return add_query_arg('wc-api', $name, home_url('/'));
 }
 
@@ -60,28 +88,33 @@ function complete_payment(string $method, array $event): void {
         if ($order->get_payment_method() !== $method) { throw new \RuntimeException('Payment method changed'); }
         if ($order->get_transaction_id()) {
             if ($order->get_transaction_id() !== $event['transaction']) { throw new \RuntimeException('Conflicting transaction'); }
+            \SockSpecsCN\FoodTool\wallet_verify_payment($order,$event['transaction']);
+            \SockSpecsCN\FoodTool\wallet_credit_order($order);
             return; // Idempotent, including retries after an order was refunded.
         }
         if ($order->has_status(['refunded', 'trash', 'cancelled', 'failed'])) { throw new \RuntimeException('Order requires manual review'); }
+        \SockSpecsCN\FoodTool\wallet_verify_payment($order,$event['transaction']);
         if (!$order->payment_complete($event['transaction'])) { throw new \RuntimeException('Could not complete payment'); }
+        \SockSpecsCN\FoodTool\wallet_credit_order($order);
         $order->add_order_note('已通过支付平台验签及金额核对确认收款。');
         wp_clear_scheduled_hook('sscn_payment_reconcile', [$id]);
     });
 }
 
-function reconcile(int $id): void {
+function reconcile(int $id): bool {
     // Do not hold the order mutation lock while calling complete_payment().
     $event = locked($id, static function () use ($id) {
         $order = wc_get_order($id);
         if (!$order || !$order->needs_payment()) { return null; }
         $a = $order->get_meta(ATTEMPT_META);
-        if (!is_array($a) || empty($a['trade']) || time() - ($a['last_query'] ?? 0) < 20) { return null; }
+        if (!is_array($a) || empty($a['trade']) || time() - ($a['last_query'] ?? 0) < 5) { return null; }
         $a['last_query'] = time();
         $order->update_meta_data(ATTEMPT_META, $a);
         $order->save();
         return ['method' => $a['method'], 'event' => Providers::production()->query($a['method'], $a['trade'])];
     });
     if (!empty($event['event'])) { complete_payment($event['method'], $event['event']); }
+    return $event !== null;
 }
 
 function authorize_order(): \WC_Order {
@@ -116,10 +149,14 @@ foreach (['sscn_alipay', 'sscn_wechat'] as $method) {
     add_action('woocommerce_api_' . $method, static function () use ($method): void {
         nocache_headers();
         if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') { status_header(405); exit; }
+        $stage = 'read-notification';
+        $event = null;
         try {
             $body = file_get_contents('php://input', false, null, 0, 65537);
             if (strlen($body) > 65536) { throw new \RuntimeException('Oversized notification'); }
+            $stage = 'initialize-provider';
             $providers = Providers::production();
+            $stage = 'verify-notification';
             if ($method === 'sscn_alipay') {
                 $event = $providers->alipay_notification(wp_unslash($_POST));
             } else {
@@ -129,11 +166,19 @@ foreach (['sscn_alipay', 'sscn_wechat'] as $method) {
                 }
                 $event = $providers->wechat_notification($body, $headers);
             }
+            $stage = 'complete-order';
             if ($event) { complete_payment($method, $event); }
+            wc_get_logger()->info('Payment notification accepted', [
+                'source' => 'sscn-payments', 'method' => $method,
+                'outcome' => $event ? 'paid' : 'ignored-nonpaid',
+                'order_id' => $event && preg_match('/^SCN([1-9][0-9]{0,11})X[a-f0-9]{16}$/D', $event['trade'], $match) ? (int) $match[1] : null,
+            ]);
             status_header($method === 'sscn_alipay' ? 200 : 204);
             if ($method === 'sscn_alipay') { header('Content-Type: text/plain; charset=utf-8'); echo 'success'; }
         } catch (\Throwable $e) {
-            log_failure('notification-rejected');
+            wc_get_logger()->error('Payment notification rejected', [
+                'source' => 'sscn-payments', 'method' => $method, 'stage' => $stage,
+            ] + notification_error_context($e));
             status_header(400);
             header('Content-Type: text/plain; charset=utf-8');
             echo 'fail';
@@ -158,9 +203,15 @@ foreach (['wp_ajax_sscn_payment_status', 'wp_ajax_nopriv_sscn_payment_status'] a
         nocache_headers();
     try { $order = authorize_order(); }
         catch (\Throwable $e) { wp_send_json_error(['message' => 'Invalid order'], 403); }
-        try { reconcile($order->get_id()); }
-        catch (\Throwable $e) { log_failure('status-query', $order->get_id()); }
+        try { $checked = reconcile($order->get_id()); }
+        catch (\Throwable $e) {
+            log_failure('status-query', $order->get_id());
+            wp_send_json_error(['message' => 'Payment status not confirmed'], 503);
+        }
         $order = wc_get_order($order->get_id());
+        if (!$checked && !$order->is_paid()) {
+            wp_send_json_error(['message' => 'Payment confirmation in progress'], 429);
+        }
         wp_send_json_success(['paid' => $order->is_paid(), 'redirect' => order_url($order)]);
     });
 }

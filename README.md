@@ -1,10 +1,11 @@
 # SockSpecs CN
 
 Independent domestic SockSpecs project. Intended production domain: **sockspecs.cn**.
-The domestic preview is deployed at **https://sockspecs.cn/** through a hosts-file mapping.
+The domestic store is deployed at **https://sockspecs.cn/**. Public DNS was enabled
+on 2026-10-27 after ICP approval; see [DNS and ICP verification](docs/public-dns-icp-20261027.md).
 All 11 products are published, with 60 pairs per color/size/model variation
 (85 variations). All 11 products now have domestic 4/6/12-pair prices.
-Public DNS is unchanged; domestic payment and shipping setup remain pending.
+Public DNS is active; search indexing and domestic commerce launch checks remain separate.
 
 ## Current state
 
@@ -29,7 +30,7 @@ Public DNS is unchanged; domestic payment and shipping setup remain pending.
   **http://127.0.0.1:8089/** with its own database. Chinese homepage, catalog,
   comparison, about and account pages are available. The five products are imported.
 - The domestic preview is deployed to `claw-host:/srv/sockspecs-cn`, with HTTPS
-  terminated by claw-hub. No public DNS or payment integration changes were made.
+  terminated by claw-hub. Public DNS was added on 2026-10-27; payment integration gates were preserved.
 
 The new store owns its own inventory and prices. There is no automatic connection
 or synchronization with the international store.

@@ -34,7 +34,7 @@ try {
         reject(fn() => minor_units($bad), 'amount');
     }
     $trade = 'SCN42X0123456789abcdef';
-    $a = ['app_id' => 'test-app', 'sign_type' => 'SCNA2', 'out_trade_no' => $trade,
+    $a = ['app_id' => 'test-app', 'sign_type' => 'RSA2', 'out_trade_no' => $trade,
         'trade_no' => 'ALIPAYTEST1234', 'trade_status' => 'TRADE_SUCCESS', 'total_amount' => '12.34'];
     $sign = static function (array $params) use ($key): array {
         $content = (new \Alipay\EasySDK\Kernel\Util\Signer())->getSignContent($params);
@@ -45,10 +45,21 @@ try {
     $a = $sign($a);
     $event = $providers->alipay_notification($a);
     check($event['amount'] === 1234 && $event['trade'] === $trade, 'Signed Alipay callback');
+    // Reproduce the live callback: merchant notify_url query field is not signed.
+    $legacy = $a + ['wc-api' => 'sscn_alipay'];
+    check($providers->alipay_notification($legacy) === $event, 'Unsigned legacy route must not corrupt signed payment verification');
+    $legacy['wc-api'] = 'another-route';
+    reject(fn() => $providers->alipay_notification($legacy), 'Wrong callback route');
+    reject(fn() => $providers->alipay_notification($a + ['unexpected' => 'unsigned']), 'Other unsigned fields remain rejected');
+    $legacy = $a + ['wc-api' => 'sscn_alipay'];
+    $legacy['total_amount'] = '0.01';
+    reject(fn() => $providers->alipay_notification($legacy), 'Legacy routing never permits amount tampering');
     $tampered = $a; $tampered['total_amount'] = '0.01';
     reject(fn() => $providers->alipay_notification($tampered), 'Alipay tampering');
     $wrongApp = $a; $wrongApp['app_id'] = 'other-app';
     reject(fn() => $providers->alipay_notification($sign($wrongApp)), 'Alipay wrong app');
+    $badAlgorithm = $a; $badAlgorithm['sign_type'] = 'SCNA2';
+    reject(fn() => $providers->alipay_notification($sign($badAlgorithm)), 'Unknown Alipay signature algorithm');
     $pending = $a; $pending['trade_status'] = 'WAIT_BUYER_PAY';
     check($providers->alipay_notification($sign($pending)) === null, 'Unpaid Alipay event');
 
@@ -85,6 +96,7 @@ try {
     $requests = [];
     $handler = static function ($request, $options) use ($key, &$requests) {
         $path = $request->getUri()->getPath(); $data = json_decode((string)$request->getBody(), true); $requests[] = [$path, $data];
+        if (isset($data['notify_url'])) { check(parse_url($data['notify_url'], PHP_URL_QUERY) === null, 'WeChat notify URL must not have a query'); }
         check(str_starts_with($request->getHeaderLine('Authorization'), 'WECHATPAY2-SHA256-RSA2048'), 'Request signature missing');
         $payload = str_ends_with($path, '/native') ? ['code_url'=>'weixin://wxpay/test'] : (str_ends_with($path, '/jsapi') ? ['prepay_id'=>'test-prepay'] : ['h5_url'=>'https://wx.tenpay.com/cgi-bin/mmpayweb-bin/checkmweb?prepay_id=test']);
         $body = json_encode($payload); $now = (string)time(); $nonce = 'test-response';
@@ -104,6 +116,7 @@ try {
     check(openssl_verify($params['appId']."\n".$params['timeStamp']."\n".$params['nonceStr']."\n".$params['package']."\n",base64_decode($params['paySign']),$certPem,OPENSSL_ALGO_SHA256)===1,'JSAPI client signature');
     foreach ([false=>'alipay.trade.page.pay',true=>'alipay.trade.wap.pay'] as $isMobile=>$method) {
         $form=$mobile->alipay_form($trade,1234,'https://example.test/notify','https://example.test/return',(bool)$isMobile);
+        check(str_contains($form, "name='sign_type' value='RSA2'"), 'Official RSA2 signature type in cashier form');
         check(str_contains($form,$method) && str_contains($form,'12.34') && str_contains($form,'https://openapi.alipay.com'),'Alipay signed form route');
     }
     echo "PASS: Native/JSAPI/H5 signed requests and mock responses, payer/IP validation, JSAPI RSA signature, desktop/mobile Alipay forms.\n";

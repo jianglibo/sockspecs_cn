@@ -7,6 +7,7 @@ defined( 'ABSPATH' ) || exit;
 <head>
 <meta charset="<?php bloginfo( 'charset' ); ?>">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="msvalidate.01" content="3C59748CD1A73D132CE5A8010B2FF43A">
 <?php wp_head(); ?>
 </head>
 <body <?php body_class(); ?>>
@@ -19,5 +20,8 @@ defined( 'ABSPATH' ) || exit;
 <div class="site-identity">
 <a class="brand" href="<?php echo esc_url( home_url( '/' ) ); ?>"><img class="brand-logo" src="<?php echo esc_url( get_theme_file_uri( 'assets/sockspecs-bilingual-logo.webp' ) ); ?>" width="720" height="239" alt="索克派 SockSpecs" fetchpriority="high"></a>
 </div>
-<nav aria-label="主导航"><?php wp_nav_menu( array( 'theme_location' => 'primary', 'container' => false, 'fallback_cb' => false, 'depth' => 1 ) ); ?></nav>
+<?php sscn_header_account_cart(); ?>
+<nav class="sscn-primary-nav" aria-label="主导航"><?php wp_nav_menu( array( 'theme_location' => 'primary', 'container' => false, 'fallback_cb' => false, 'depth' => 1 ) ); ?></nav>
 </div></header>
+
+<?php sscn_supplier_entry(); ?>

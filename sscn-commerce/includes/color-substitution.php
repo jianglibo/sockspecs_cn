@@ -82,8 +82,10 @@ final class ColorSubstitution {
     public static function summary(\WC_Order $order): array {
         $s = self::state($order);
         $lines = ['换色意愿：' . self::consent_text($order)];
-        if ($s['performed']) {
-            $lines[] = '实际换色：' . $s['details'];
+        $supplier_details = function_exists('SockSpecsCN\\Supply\\shipped_replacement_details') ? \SockSpecsCN\Supply\shipped_replacement_details($order) : '';
+        if ($s['performed'] || $supplier_details !== '') {
+            $lines[] = '实际换色：' . ($s['details'] ?: $supplier_details);
+            if ($supplier_details && $s['details'] && $s['details'] !== $supplier_details) $lines[] = '供应商发货登记：' . $supplier_details;
             $lines[] = self::valid_refund($order, (int) $s['refund_id']) ? '换色补偿：已登记 ¥2 退款' : '换色补偿：待退 ¥2（每单一次）';
         } else {
             $lines[] = '实际换色后，每单退还 ¥2。';
@@ -101,6 +103,8 @@ final class ColorSubstitution {
         $order = $object instanceof \WC_Order ? $object : wc_get_order($object->ID);
         if (!$order || $order->get_currency() !== 'CNY') { return; }
         $s = self::state($order);
+        $supplier_details = function_exists('SockSpecsCN\\Supply\\shipped_replacement_details') ? \SockSpecsCN\Supply\shipped_replacement_details($order) : '';
+        if ($supplier_details) echo '<p><strong>供应商已发货换色登记：</strong>' . esc_html($supplier_details) . '。本订单需核对一次 ¥2 换色补偿。</p>';
         echo '<p><strong>' . esc_html(self::consent_text($order)) . '</strong></p>';
         wp_nonce_field('sscn_color_' . $order->get_id(), 'sscn_color_nonce');
         echo '<input type="hidden" name="sscn_color_revision" value="' . esc_attr($s['revision']) . '">';
@@ -136,6 +140,8 @@ final class ColorSubstitution {
                 'details' => sanitize_textarea_field(is_string($input['details'] ?? null) ? $input['details'] : ''),
                 'refund_id' => absint($input['refund_id'] ?? 0),
             ];
+            $supplier_details = function_exists('SockSpecsCN\\Supply\\shipped_replacement_details') ? \SockSpecsCN\Supply\shipped_replacement_details($order) : '';
+            if ($supplier_details) { $new['performed'] = true; if (!$new['details']) $new['details'] = '实际换色详见供应商发货登记。'; }
             if (mb_strlen($new['details']) > 2000) { throw new \RuntimeException('替换内容请控制在2000字以内。'); }
             if ($new['performed'] && (!self::accepted($order) && !$new['later'])) { throw new \RuntimeException('请先取得客户同意，再登记实际换色。'); }
             if ($new['performed'] && $new['details'] === '') { throw new \RuntimeException('请填写实际替换的颜色和数量。'); }
@@ -192,6 +198,7 @@ final class ColorSubstitution {
         echo '</tbody></table><p>订单总额：' . wp_kses_post($order->get_formatted_order_total()) . '</p><h2>缺货换色</h2>';
         foreach (self::summary($order) as $line) { echo '<p>' . esc_html($line) . '</p>'; }
         if ($order->get_customer_note()) { echo '<h2>客户备注</h2><p>' . esc_html($order->get_customer_note()) . '</p>'; }
+        if (function_exists('SockSpecsCN\\Supply\\customer_render')) \SockSpecsCN\Supply\customer_render($order);
         echo '</body></html>';
         return ob_get_clean();
     }

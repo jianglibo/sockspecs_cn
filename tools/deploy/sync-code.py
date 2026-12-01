@@ -5,12 +5,13 @@ import datetime
 from pathlib import Path
 import shlex
 import subprocess
+import sys
 import tarfile
 
 HOST = 'claw-host'
 REMOTE_ROOT = '/srv/sockspecs-cn'
 ROOT = Path(__file__).resolve().parents[2]
-PAYLOAD = ('sscn-commerce', 'commerce-libraries', 'parameter-commerce', 'theme', 'tools/deploy', 'tools/seed-local-pages.php')
+PAYLOAD = ('sscn-commerce', 'commerce-libraries', 'parameter-commerce', 'theme', 'static', 'tools/deploy', 'tools/seed-local-pages.php')
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -22,6 +23,7 @@ def main():
         print('Dry run: no connection or changes. Add --apply to deploy.')
         return
     subprocess.run(['composer', 'install', '--no-dev', '--no-interaction', '--prefer-dist', '--no-scripts', '--no-plugins'], cwd=ROOT / 'commerce-libraries', check=True)
+    subprocess.run([sys.executable, 'tests/md2wx-deploy.py'], cwd=ROOT, check=True)
     subprocess.run(['composer', 'check'], cwd=ROOT, check=True)
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
     directory = ROOT / '.local/deploy'; directory.mkdir(parents=True, exist_ok=True)

@@ -1,0 +1,17 @@
+.sscn-binding-list{margin:24px 0}
+.sscn-binding-row{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:20px 0;border-bottom:1px solid #dce3df}
+.sscn-binding-row h3{margin:0 0 6px;font-size:18px}
+.sscn-binding-row p{margin:0;color:#53635a}
+.sscn-binding-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
+.sscn-binding-actions .sscn-auth-form{margin:0}
+.sscn-binding-editor{margin-top:24px;border:1px solid #dce3df;border-radius:8px;padding:24px;background:#f8faf8}
+.sscn-binding-editor:focus{outline:none}
+.sscn-reauth-dialog{position:relative;box-sizing:border-box;width:min(520px,calc(100% - 32px));max-height:85vh;max-height:85dvh;overflow:auto;padding:28px;border:1px solid #dce3df;border-radius:12px;background:#fff;color:#24372c}
+.sscn-reauth-dialog:modal{position:fixed;margin:auto;box-shadow:0 16px 64px #0004}
+.sscn-reauth-dialog::backdrop{background:#14231bcc}
+.sscn-reauth-dialog h3{margin:0 0 12px;font-size:22px}
+.sscn-reauth-dialog .sscn-auth-form{display:flex;flex-direction:column;align-items:stretch;gap:12px}
+.sscn-reauth-dialog input:not([type=hidden]){box-sizing:border-box;min-width:0;width:100%}
+.sscn-reauth-dialog button{white-space:normal;overflow-wrap:anywhere}
+.sscn-reauth-dialog .woocommerce-error,.sscn-reauth-dialog .woocommerce-message{margin:12px 0}
+@media(max-width:640px){.sscn-binding-row{align-items:flex-start;flex-direction:column;gap:12px}.sscn-binding-actions{justify-content:flex-start}.sscn-binding-editor{padding:16px}.sscn-reauth-dialog{padding:22px}.sscn-binding-row .sscn-auth-form{display:block}}

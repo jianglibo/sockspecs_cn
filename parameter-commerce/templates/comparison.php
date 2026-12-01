@@ -19,7 +19,7 @@ $items = $data['items'];
 <caption><?php esc_html_e( 'Products, prices and availability', 'parameter-commerce' ); ?></caption>
 <thead><tr><th scope="col"><?php esc_html_e( 'Product', 'parameter-commerce' ); ?></th>
 <?php foreach ( $items as $item ) : ?>
-<th scope="col"><a href="<?php echo esc_url( Comparison::carry( $item['variation_id'] ? add_query_arg( 'pc_variation', $item['variation_id'], $item['product']->get_permalink() ) : $item['product']->get_permalink() ) ); ?>"><?php echo esc_html( Public_Specifications::scope_label( $item['product'] ) ); ?></a></th>
+<th scope="col"><a rel="nofollow" href="<?php echo esc_url( Comparison::carry( $item['variation_id'] ? add_query_arg( 'pc_variation', $item['variation_id'], $item['product']->get_permalink() ) : $item['product']->get_permalink() ) ); ?>"><?php echo esc_html( Public_Specifications::scope_label( $item['product'] ) ); ?></a></th>
 <?php endforeach; ?></tr></thead><tbody>
 <?php
 foreach ( array(

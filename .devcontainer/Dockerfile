@@ -4,8 +4,9 @@ ARG DEV_UID=1000
 ARG DEV_GID=1000
 
 RUN apt-get update \
-	&& apt-get install --no-install-recommends --yes git unzip libzip-dev \
-	&& docker-php-ext-install zip \
+	&& apt-get install --no-install-recommends --yes git unzip libzip-dev libpng-dev libjpeg62-turbo-dev libwebp-dev \
+	&& docker-php-ext-configure gd --with-jpeg --with-webp \
+	&& docker-php-ext-install zip gd \
 	&& rm -rf /var/lib/apt/lists/* \
 	&& groupadd --gid "$DEV_GID" vscode \
 	&& useradd --create-home --uid "$DEV_UID" --gid "$DEV_GID" --shell /bin/bash vscode
