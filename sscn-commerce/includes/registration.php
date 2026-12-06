@@ -127,7 +127,7 @@ function panel(): void {
     echo '</details></section>';
 }
 add_action('woocommerce_before_customer_login_form', __NAMESPACE__ . '\\panel', 5);
-add_action('woocommerce_before_lost_password_form', __NAMESPACE__ . '\\panel');
+add_action('woocommerce_before_lost_password_form', static function (): void { if (($_GET['registration'] ?? '') === 'pending') panel(); });
 add_action('woocommerce_before_reset_password_form', static function (): void {
     echo '<p>请设置登录密码。首次注册将在设置密码后完成。</p>';
 });

@@ -1,0 +1,12 @@
+.sscn-mobile-wechat{text-align:left;margin:0 0 20px}
+.sscn-mobile-wechat h2{font-size:20px;margin:0 0 20px}
+.sscn-wechat-copy-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end;margin-top:14px}
+.sscn-wechat-copy-row label{display:block;min-width:0;font-size:13px;color:#53635a}
+.sscn-wechat-copy-row input{display:block;box-sizing:border-box;width:100%;min-width:0;margin-top:6px;padding:10px;font-size:16px;border:1px solid #dce3df;border-radius:6px;background:#f8faf8;color:#193b37}
+.sscn-mobile-wechat .sscn-wechat-copy-row button{min-height:46px;padding:10px 14px;border:1px solid #b8cfc1;border-radius:6px;background:#edf3ec;color:#174d3c;font-size:14px;cursor:pointer}
+.sscn-mobile-wechat .sscn-wechat-copy-status{min-height:1.5em;margin:8px 0;font-size:13px;color:#28704d}
+.sscn-mobile-wechat ol{padding-left:22px;margin:12px 0;line-height:1.8}
+.sscn-mobile-wechat .sscn-login-help{font-size:13px;color:#66756c;line-height:1.7}
+.sscn-wechat-other-device{margin-top:22px;border-top:1px solid #dce3df;padding-top:14px;font-size:14px}
+.sscn-wechat-other-device summary{cursor:pointer;color:#53635a}
+.sscn-wechat-other-device .sscn-wechat-login{margin:14px 0 0}

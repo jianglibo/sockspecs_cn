@@ -31,7 +31,32 @@ function login_link(string $next, string $label = '', string $purpose = ''): str
     $label = $label ?: (login_kind() === 'official' ? '微信登录' : '微信扫码登录');
     return '<a class="button sscn-wechat-button" href="' . esc_url(login_url($next, $purpose)) . '">' . login_mark() . '<span>' . esc_html($label) . '</span></a>';
 }
+/** Mobile browsers guide users into WeChat; this is presentation only. */
+function mobile_wechat_guide(): void {
+    wp_enqueue_script('sscn-wechat-guide', plugins_url('../assets/wechat-guide.js', __FILE__), [], '1.0.0', true);
+    $name = \SockSpecsCN\Official\account_name();
+    $handle = trim((string)get_option('sscn_official_account_handle', 'coderealm-atlas')) ?: 'coderealm-atlas';
+    echo '<section class="sscn-mobile-wechat"><h2>在微信中使用索克派</h2>';
+    foreach (['服务号名称' => $name, '微信号' => $handle] as $label => $value) {
+        echo '<div class="sscn-wechat-copy-row"><label>' . esc_html($label) . '<input type="text" readonly value="' . esc_attr($value) . '"></label><button type="button" data-wechat-copy aria-label="复制' . esc_attr($label) . '">复制</button></div>';
+    }
+    echo '<p class="sscn-wechat-copy-status" role="status" aria-live="polite"></p>';
+    echo '<ol><li>打开微信，搜索上方名称或微信号。</li><li>关注服务号，从底部菜单进入索克派。</li></ol>';
+    echo '<p class="sscn-login-help">进入后将在微信内登录。经常使用可将服务号设为星标，方便下次找到。</p>';
+    echo '<p><a href="' . esc_url(\SockSpecsCN\Auth\login_view_url('phone')) . '" data-auth-show="phone">使用手机验证码登录</a></p>';
+    if (login_ready('website')) {
+        echo '<details class="sscn-wechat-other-device"><summary>用另一台手机扫码</summary><div class="sscn-wechat-login">' . login_link(is_checkout() ? wc_get_checkout_url() : \SockSpecsCN\Auth\catalog_url()) . '</div></details>';
+    }
+    echo '</section>';
+}
+add_action('wp_enqueue_scripts', static function (): void {
+    if (!is_user_logged_in() && (is_account_page() || is_checkout()) && wp_is_mobile() && !in_wechat()) {
+        wp_enqueue_style('sscn-wechat-guide', plugins_url('../assets/wechat-guide.css', __FILE__), [], '1.0.0');
+    }
+});
 function login_button(): void {
+    if (is_user_logged_in()) return;
+    if (wp_is_mobile() && !in_wechat() && login_ready('official')) { mobile_wechat_guide(); return; }
     $kind = login_kind();
     if (!login_ready($kind)) {
         if (!is_user_logged_in()) {

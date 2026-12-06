@@ -38,6 +38,7 @@ function notice(): void {
 }
 function form_start(string $op): void {
     echo '<form method="post" action="' . esc_url(url()) . '" class="sscn-auth-form"><input type="hidden" name="sscn_account_action" value="' . esc_attr($op) . '"><input type="hidden" name="auth_csrf" value="' . esc_attr(csrf()) . '">';
+    if (!is_user_logged_in()) echo '<input type="hidden" name="auth_view" value="' . esc_attr(login_view()) . '">';
 }
 function field(string $name, string $label, string $type = 'text', string $autocomplete = ''): void {
     echo '<label>' . esc_html($label) . '<input name="' . esc_attr($name) . '" type="' . esc_attr($type) . '" autocomplete="' . esc_attr($autocomplete) . '"' . ($type === 'tel' ? ' inputmode="tel"' : '') . ' required maxlength="254"></label>';
@@ -57,11 +58,11 @@ function challenge_form(array $purposes = []): bool {
     form_start('request'); echo '<input type="hidden" name="purpose" value="' . esc_attr($r['purpose']) . '"><input type="hidden" name="target" value="' . esc_attr($r['target']) . '"><button type="submit" class="button" data-auth-resend="' . esc_attr((string)max(0, 60 - (time() - ($r['expires'] - 300)))) . '">重新发送验证码</button></form>';
     form_start('cancel'); echo '<button type="submit" class="button" data-binding-cancel>取消</button></form></div>'; return true;
 }
-function guest_panel(): void {
+function guest_panel(bool $compact = false): void {
     if (is_user_logged_in()) return;
-    echo '<section class="sscn-phone-login" aria-labelledby="sscn-phone-title"><h2 id="sscn-phone-title">手机号登录</h2>';
-    notice();
-    if (challenge_form()) { echo '</section>'; return; }
+    echo $compact ? '<section class="sscn-phone-login">' : '<section class="sscn-phone-login" aria-labelledby="sscn-phone-title"><h2 id="sscn-phone-title">手机号登录</h2>';
+    if (!$compact) notice();
+    if (challenge_form(pending_phone() ? ['phone_login','email_login'] : ['phone_login'])) { echo '</section>'; return; }
     if ($p = pending_phone()) {
         echo '<p>' . esc_html(mask($p)) . ' 已验证。</p>';
         form_start('create'); echo '<button type="submit" class="button">创建新账户</button></form>';
@@ -76,17 +77,8 @@ function guest_panel(): void {
     } else echo '<p>短信登录暂未开放，请使用微信或邮箱登录。</p>';
     echo '</section>';
 }
-add_action('woocommerce_before_customer_login_form', __NAMESPACE__ . '\\guest_panel', 1);
-// Keep the existing native password/registration forms, but make phone login the first choice.
-remove_action('woocommerce_before_customer_login_form', '\\SockSpecsCN\\Registration\\panel', 5);
 remove_action('woocommerce_before_customer_login_form', 'SockSpecsCN\\Registration\\panel', 5);
-add_action('woocommerce_before_customer_login_form', static function (): void {
-    if (is_user_logged_in()) return;
-    echo '<details class="sscn-email-login"' . (isset($_GET['registration']) || isset($_GET['lost-password']) ? ' open' : '') . '><summary>邮箱登录 / 注册</summary>';
-    request_form('email_login', '已注册的邮箱', '获取邮箱登录验证码');
-    \SockSpecsCN\Registration\panel();
-}, 20);
-add_action('woocommerce_after_customer_login_form', static function (): void { if (!is_user_logged_in()) echo '</details>'; });
+require_once __DIR__ . '/account-login-ui.php';
 /** Operations are display choices only; identity writes still enforce recent auth and ownership. */
 function binding_actions(int $id): array {
     $u = customer($id); $p = identity($id, 'phone'); $wx = wx_bindings($id);
@@ -203,12 +195,12 @@ add_action('template_redirect', static function (): void {
         elseif ($op === 'cancel') { $s = state(); if (!empty($s['challenge'])) delete_transient(challenge_key($s['challenge'])); save_state([]); }
         else throw new \RuntimeException('无效操作。');
     } catch (\Throwable $e) { flash($e instanceof \RuntimeException ? $e->getMessage() : '操作未完成，请稍后再试。', true); }
-    wp_safe_redirect($signed_in ? login_destination() : (is_user_logged_in() ? binding_url() : url())); exit;
+    wp_safe_redirect($signed_in ? login_destination() : (is_user_logged_in() ? binding_url() : login_view_url(text_input('auth_view')))); exit;
 }, 1);
 add_action('wp_enqueue_scripts', static function (): void {
     if (!is_account_page()) return;
-    wp_enqueue_script('sscn-account-auth', plugins_url('../assets/account-auth.js', __FILE__), [], '1.1.0', true);
-    wp_enqueue_style('sscn-account-auth', plugins_url('../assets/account-auth.css', __FILE__), [], '1.1.0');
+    wp_enqueue_script('sscn-account-auth', plugins_url('../assets/account-auth.js', __FILE__), [], '1.3.0', true);
+    wp_enqueue_style('sscn-account-auth', plugins_url('../assets/account-auth.css', __FILE__), [], '1.3.0');
 });
 
 add_action('woocommerce_edit_account_form_fields', static function (): void {

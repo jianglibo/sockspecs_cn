@@ -92,8 +92,8 @@ try{
  A\wechat_customer($app,'new-openid',$existing,'reauth');aa_ok(A\recent($existing),'same WeChat can reauthenticate');
  aa_no(fn()=>A\wechat_customer($app,'admin',$staff,'bind'),'staff cannot bind through customer flow');
  // Render guest and account controls without executing external delivery.
- aa_session(0);A\save_state([]);ob_start();do_action('woocommerce_before_customer_login_form');do_action('woocommerce_after_customer_login_form');$html=ob_get_clean();
- aa_ok(str_contains($html,'手机号登录')&&str_contains($html,'auth_csrf')&&str_contains($html,'邮箱登录 / 注册'),'guest forms render phone, email and CSRF');
+ aa_session(0);A\save_state([]);ob_start();wc_get_template('myaccount/form-login.php');$html=ob_get_clean();
+ aa_ok(str_contains($html,'手机验证码')&&str_contains($html,'auth_csrf')&&str_contains($html,'data-auth-panel="email"'),'guest forms render phone, email and CSRF');
  aa_session($existing);A\mark_recent($existing);A\save_state([]);ob_start();A\bindings();$html=ob_get_clean();aa_ok(str_contains($html,'登录与绑定')&&!str_contains($html,A\phone($join)),'binding UI masks phone');
  aa_session(0);A\save_state([]);[$ch,$c]=$otp('phone_login',$loginPhone=$nextPhone());A\verify_code($ch,$c);$loginId=A\create_phone_user();$users[]=$loginId;A\login_user($loginId);aa_ok(get_current_user_id()===$loginId,'SMS user authenticates without pending email block');
  echo 'Mock delivery only; real SMS delivery remains for operator testing.'."\n";

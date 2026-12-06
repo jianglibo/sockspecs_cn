@@ -15,3 +15,25 @@
 .sscn-reauth-dialog button{white-space:normal;overflow-wrap:anywhere}
 .sscn-reauth-dialog .woocommerce-error,.sscn-reauth-dialog .woocommerce-message{margin:12px 0}
 @media(max-width:640px){.sscn-binding-row{align-items:flex-start;flex-direction:column;gap:12px}.sscn-binding-actions{justify-content:flex-start}.sscn-binding-editor{padding:16px}.sscn-reauth-dialog{padding:22px}.sscn-binding-row .sscn-auth-form{display:block}}
+
+.sscn-login-card{box-sizing:border-box;max-width:520px;margin:0 auto 28px;padding:28px;border:1px solid #dce3df;border-radius:14px;background:#fff}
+.sscn-login-card [hidden]{display:none!important}
+.sscn-login-methods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;margin:0 0 26px;background:#f0f4f1;border-radius:10px}
+.sscn-login-methods a{flex:1;min-width:0;text-align:center;padding:12px 6px;border-radius:7px;text-decoration:none;color:#53635a;font-size:15px;white-space:nowrap}
+.sscn-login-methods a[aria-current=true]{background:#fff;color:#174d3c;font-weight:700;box-shadow:0 1px 5px #20382a14}
+.sscn-login-card .sscn-phone-login,.sscn-login-card .sscn-wechat-login{padding:0;margin:0;border:0;background:transparent}
+.sscn-login-card .sscn-wechat-login{text-align:center;padding:18px 0}
+.sscn-login-card .sscn-auth-form{display:flex;flex-direction:column;align-items:stretch;gap:14px;margin:0 0 14px}
+.sscn-login-card input:not([type=hidden]):not([type=checkbox]){box-sizing:border-box;width:100%;min-width:0;min-height:46px;font:inherit;font-size:16px}
+.sscn-login-card label{display:block}.sscn-login-card .sscn-auth-form label input{display:block;margin-top:8px}
+.sscn-login-card button,.sscn-login-card .button{min-height:44px}.sscn-login-card .sscn-wechat-button{display:inline-flex}
+.woocommerce .sscn-login-card form.login,.woocommerce .sscn-login-card form.register{border:0;padding:0;margin:0}
+.sscn-login-card .woocommerce-form-login__submit,.sscn-login-card .woocommerce-form-register__submit{width:100%;margin-top:12px}
+.sscn-login-card .sscn-auth-switch{margin:22px 0 0;text-align:center;font-size:15px}.sscn-login-card .sscn-auth-switch a{margin-left:5px}
+.sscn-login-card .sscn-login-help,.sscn-login-card .woocommerce-privacy-policy-text,.sscn-login-card .sscn-login-privacy{font-size:13px;line-height:1.7;color:#66756c}
+.sscn-login-card .sscn-login-privacy{margin:18px 0 0;text-align:center}.sscn-login-card .sscn-auth-challenge p{font-size:14px}
+.sscn-login-card [data-auth-panel]:focus{outline:none}.sscn-login-card a:focus-visible,.sscn-login-card button:focus-visible{outline:2px solid #28704d;outline-offset:3px}
+@media(max-width:600px){.sscn-login-card{padding:20px}.sscn-login-methods{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.sscn-login-methods a{padding:12px 4px;font-size:14px}}
+
+main:has(.sscn-login-card)>h1{max-width:520px;margin:0 auto 28px;font-size:32px}
+.sscn-login-card .woocommerce-form-login__submit,.sscn-login-card .woocommerce-form-register__submit,.sscn-login-card .sscn-auth-form button{background:#1b5945;color:#fff;border-radius:6px}
